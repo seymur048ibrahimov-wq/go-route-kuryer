@@ -690,6 +690,11 @@ font-weight:bold;
     display:flex;align-items:center;justify-content:center;font-size:30px;
     box-shadow:0 0 20px rgba(212,175,55,0.6);
 }
+.account-avatar{position:relative;cursor:pointer;overflow:visible;-webkit-tap-highlight-color:transparent;}
+.account-avatar .avatar-img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:none;}
+.account-avatar.has-photo .avatar-img{display:block;}
+.account-avatar.has-photo .avatar-emoji{display:none;}
+.account-avatar .avatar-cam{position:absolute;right:-4px;bottom:-4px;width:24px;height:24px;border-radius:50%;background:#0a84ff;color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;border:2px solid #000;}
 .account-name{font-size:19px;font-weight:800;color:#fff;}
 .account-email{margin-top:5px;font-size:12.5px;color:#8fbfe8;opacity:0.9;letter-spacing:0.3px;}
 
@@ -1744,7 +1749,12 @@ GPS AKTİV
 <div id="account">
 
 <div class="account-hero">
-    <div class="account-avatar">🛵</div>
+    <div class="account-avatar" id="accountAvatar" onclick="document.getElementById('courierPhotoInput').click()">
+        <img class="avatar-img" id="accountAvatarImg" alt="Profil şəkli">
+        <span class="avatar-emoji" id="accountAvatarEmoji">🛵</span>
+        <span class="avatar-cam">📷</span>
+    </div>
+    <input type="file" id="courierPhotoInput" accept="image/*" style="display:none" onchange="onCourierPhotoChosen(this)">
     <div class="account-name" id="accountHeroName">GO ROUTE Kuryeri</div>
     <div class="account-email" id="accountHeroEmail">---</div>
 </div>
@@ -2335,6 +2345,7 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
             if(document.getElementById('infoEmailDisplay')) document.getElementById('infoEmailDisplay').innerText = window.auth.currentUser.email ? '✉️ ' + window.auth.currentUser.email : '---';
             if(document.getElementById('accountHeroName')) document.getElementById('accountHeroName').innerText = fullName || 'GO ROUTE Kuryeri';
             if(document.getElementById('accountHeroEmail')) document.getElementById('accountHeroEmail').innerText = window.auth.currentUser.email || '---';
+            if(window.applyCourierPhoto) window.applyCourierPhoto(data.photoURL || '');
             window.profileComplete = !!(data.name && data.surname && data.phone);
             // Profil tamamlanıbsa localStorage-a da yazırıq - beləliklə, gələcək girişlərdə
             // Firestore oxuması gecikər/uğursuz olarsa belə (zəif internet və s.), kuryerdən
@@ -2620,6 +2631,38 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
     if (tag) tag.innerText = '🔐 Hesab: ' + (window.auth.currentUser.email || window.auth.currentUser.uid);
     const modal = document.getElementById('firstProfileModal');
     if (modal) modal.style.display = 'flex';
+  };
+
+  /* ---------- Kuryer profil şəkli ----------
+     Şəkil 256x256 kvadrata kəsilib JPEG kimi sıxılır (~15-30 KB) və couriers/{uid}.photoURL
+     sahəsində data-URL kimi saxlanılır (Storage qaydası tələb olunmur). */
+  window.applyCourierPhoto = (url) => {
+    const box = document.getElementById('accountAvatar');
+    const img = document.getElementById('accountAvatarImg');
+    if (!box || !img) return;
+    if (url) { img.src = url; box.classList.add('has-photo'); }
+    else { img.removeAttribute('src'); box.classList.remove('has-photo'); }
+  };
+  window.onCourierPhotoChosen = async (input) => {
+    const file = input.files && input.files[0];
+    input.value = '';
+    if (!file || !window.auth.currentUser) return;
+    if (!/^image\//.test(file.type)) { toast("Zəhmət olmasa şəkil seçin"); return; }
+    try {
+      const bmp = await new Promise((res, rej) => {
+        const u = URL.createObjectURL(file); const im = new Image();
+        im.onload = () => { URL.revokeObjectURL(u); res(im); };
+        im.onerror = () => { URL.revokeObjectURL(u); rej(new Error("Şəkil oxunmadı")); };
+        im.src = u;
+      });
+      const S = 256, c = document.createElement('canvas'); c.width = S; c.height = S;
+      const side = Math.min(bmp.width, bmp.height);
+      c.getContext('2d').drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, S, S);
+      const dataUrl = c.toDataURL('image/jpeg', 0.8);
+      await setDoc(doc(db, "couriers", window.auth.currentUser.uid), { photoURL: dataUrl, photoUpdatedAt: new Date() }, { merge: true });
+      window.applyCourierPhoto(dataUrl);
+      toast("Profil şəkli yeniləndi ✅");
+    } catch(e) { toast("Şəkil yüklənmədi: " + e.message); }
   };
 
   window.confirmFirstProfile = async () => {
