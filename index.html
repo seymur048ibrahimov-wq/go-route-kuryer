@@ -1637,6 +1637,9 @@ setTimeout(function(){
         <input id="loginEmail" type="email" placeholder="Email">
         <input id="loginPass" type="password" placeholder="Şifrə">
         <div class="premiumBtn" onclick="performLogin()">GİRİŞ ET</div>
+        <div style="display:flex;align-items:center;gap:8px;margin:14px 0 8px;color:rgba(255,255,255,0.4);font-size:12px;"><div style="flex:1;height:1px;background:rgba(255,255,255,0.15);"></div>və ya<div style="flex:1;height:1px;background:rgba(255,255,255,0.15);"></div></div>
+        <div onclick="socialSignIn('google')" style="cursor:pointer;background:#fff;color:#222;border-radius:14px;padding:13px;font-weight:bold;font-size:14px;margin-bottom:8px;">🇬 Google ilə davam et</div>
+        <div onclick="socialSignIn('apple')" style="cursor:pointer;background:#000;color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:14px;padding:13px;font-weight:bold;font-size:14px;">  Apple ilə davam et</div>
         <div style="margin-top:10px; cursor:pointer; color:#f3e2ab; font-size:12px;" onclick="resetPassword()">Şifrəni unutdum?</div>
         <div class="close" onclick="closeLogin()">Bağla</div>
     </div>
@@ -1645,6 +1648,9 @@ setTimeout(function(){
 <div id="registerModal">
     <div class="login-card">
         <h2 style="color:#d4af37; margin-bottom:20px;">GO ROUTE QEYDİYYAT</h2>
+        <input id="regName" placeholder="Ad">
+        <input id="regSurname" placeholder="Soyad">
+        <input id="regPhone" type="tel" placeholder="Mobil nömrə (məs. 050 123 45 67)">
         <input id="regEmail" type="email" placeholder="E-poçt">
         <input id="regPass" type="password" placeholder="Şifrə (ən azı 6 simvol)">
         <input id="regPass2" type="password" placeholder="Şifrəni təkrar yazın">
@@ -1653,6 +1659,9 @@ setTimeout(function(){
             <span>18 yaşdan yuxarıyam və <a href="privacy-policy.html" target="_blank" style="color:#4fc3ff;">Gizlilik siyasəti</a> ilə razıyam.</span>
         </label>
         <div class="premiumBtn" onclick="performRegister()">QEYDİYYATDAN KEÇ</div>
+        <div style="display:flex;align-items:center;gap:8px;margin:14px 0 8px;color:rgba(255,255,255,0.4);font-size:12px;"><div style="flex:1;height:1px;background:rgba(255,255,255,0.15);"></div>və ya<div style="flex:1;height:1px;background:rgba(255,255,255,0.15);"></div></div>
+        <div onclick="socialSignIn('google')" style="cursor:pointer;background:#fff;color:#222;border-radius:14px;padding:13px;font-weight:bold;font-size:14px;margin-bottom:8px;">🇬 Google ilə davam et</div>
+        <div onclick="socialSignIn('apple')" style="cursor:pointer;background:#000;color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:14px;padding:13px;font-weight:bold;font-size:14px;">  Apple ilə davam et</div>
         <div style="margin-top:10px; cursor:pointer; color:#f3e2ab; font-size:12px;" onclick="closeRegister();openLogin();">Hesabım var — Giriş</div>
         <div class="close" onclick="closeRegister()">Bağla</div>
     </div>
@@ -2174,7 +2183,7 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
   import { getFirestore, collection, query, where, onSnapshot, doc, updateDoc, getDoc, setDoc, addDoc, deleteDoc, increment, limit, orderBy, runTransaction } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
-  import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, onAuthStateChanged, signOut, deleteUser, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js";
+  import { getAuth, GoogleAuthProvider, OAuthProvider, signInWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, onAuthStateChanged, signOut, deleteUser, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js";
   import { getMessaging, getToken, onMessage, isSupported } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-messaging.js";
 
   const firebaseConfig = {
@@ -2196,6 +2205,9 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
   window.auth = auth;
   window.signInWithEmailAndPassword = signInWithEmailAndPassword;
   window.createUserWithEmailAndPassword = createUserWithEmailAndPassword;
+  window.signInWithPopup = signInWithPopup;
+  window.GoogleAuthProvider = GoogleAuthProvider;
+  window.OAuthProvider = OAuthProvider;
   window.sendPasswordResetEmail = sendPasswordResetEmail;
   window.signOut = signOut;
   window.deleteUser = deleteUser;
@@ -3417,9 +3429,14 @@ function closeRegister() { document.getElementById('registerModal').style.displa
    Ad, soyad, telefon isə ilk girişdə "Profilini tamamla" pəncərəsində soruşulur.
    Əvvəlki WhatsApp variantı: window.open('https://wa.me/994702484852?text=Qeydiyyat olmaq istəyirəm') */
 async function performRegister(){
+    const name = document.getElementById('regName').value.trim();
+    const surname = document.getElementById('regSurname').value.trim();
+    const phone = document.getElementById('regPhone').value.trim();
     const email = document.getElementById('regEmail').value.trim();
     const p1 = document.getElementById('regPass').value;
     const p2 = document.getElementById('regPass2').value;
+    if(!name || !surname){ toast("Ad və soyadı daxil edin."); return; }
+    if(phone.replace(/\D/g,'').length < 9){ toast("Mobil nömrəni düzgün daxil edin."); return; }
     if(!email || !p1){ toast("E-poçt və şifrəni daxil edin."); return; }
     if(p1.length < 6){ toast("Şifrə ən azı 6 simvol olmalıdır."); return; }
     if(p1 !== p2){ toast("Şifrələr eyni deyil."); return; }
@@ -3429,6 +3446,9 @@ async function performRegister(){
         const cred = await window.createUserWithEmailAndPassword(window.auth, email, p1);
         await window.setDoc(window.doc(window.db, "couriers", cred.user.uid), {
             email: email,
+            name: name,
+            surname: surname,
+            phone: phone,
             walletBalance: 0,
             totalEarnings: 0,
             isBlocked: false,
@@ -3446,6 +3466,45 @@ async function performRegister(){
         };
         toast("Qeydiyyat xətası: " + (m[e.code] || e.message));
         try { if(window.auth.currentUser) await window.signOut(window.auth); } catch(_){}
+    }
+}
+
+/* Google / Apple ilə giriş və qeydiyyat. Hesab ilk dəfədirsə kuryer sənədi yaradılır;
+   telefon nömrəsi yoxdursa, ilk girişdə "Profilini tamamla" pəncərəsi soruşur. */
+async function socialSignIn(kind){
+    window.__registering = true;
+    try {
+        const provider = kind === 'apple' ? new window.OAuthProvider('apple.com') : new window.GoogleAuthProvider();
+        if(kind === 'apple'){ provider.addScope('email'); provider.addScope('name'); }
+        const cred = await window.signInWithPopup(window.auth, provider);
+        const ref = window.doc(window.db, "couriers", cred.user.uid);
+        const snap = await window.getDoc(ref);
+        if(!snap.exists()){
+            const parts = (cred.user.displayName || '').trim().split(/\s+/);
+            await window.setDoc(ref, {
+                email: cred.user.email || '',
+                name: parts[0] || '',
+                surname: parts.slice(1).join(' ') || '',
+                phone: '',
+                walletBalance: 0,
+                totalEarnings: 0,
+                isBlocked: false,
+                createdAt: new Date()
+            });
+        }
+        setTimeout(() => location.reload(), 400);
+    } catch(e) {
+        window.__registering = false;
+        const m = {
+            "auth/popup-closed-by-user": "Giriş pəncərəsi bağlandı.",
+            "auth/cancelled-popup-request": "Giriş ləğv edildi.",
+            "auth/popup-blocked": "Brauzer pəncərəni blokladı. İcazə verib yenidən cəhd edin.",
+            "auth/operation-not-allowed": (kind === 'apple' ? "Apple" : "Google") + " ilə giriş hələ aktiv edilməyib.",
+            "auth/unauthorized-domain": "Bu domen Firebase-də icazəli deyil.",
+            "auth/network-request-failed": "İnternet bağlantısında problem var.",
+            "auth/account-exists-with-different-credential": "Bu e-poçtla başqa üsulla hesab var. Həmin üsulla daxil olun."
+        };
+        toast("Giriş xətası: " + (m[e.code] || e.message));
     }
 }
 
