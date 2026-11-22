@@ -1639,7 +1639,7 @@ setTimeout(function(){
         <div class="premiumBtn" onclick="performLogin()">GİRİŞ ET</div>
         <div style="display:flex;align-items:center;gap:8px;margin:14px 0 8px;color:rgba(255,255,255,0.4);font-size:12px;"><div style="flex:1;height:1px;background:rgba(255,255,255,0.15);"></div>və ya<div style="flex:1;height:1px;background:rgba(255,255,255,0.15);"></div></div>
         <div onclick="socialSignIn('google')" style="cursor:pointer;background:#fff;color:#222;border-radius:14px;padding:13px;font-weight:bold;font-size:14px;margin-bottom:8px;">🇬 Google ilə davam et</div>
-        <div onclick="socialSignIn('apple')" style="cursor:pointer;background:#000;color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:14px;padding:13px;font-weight:bold;font-size:14px;">  Apple ilə davam et</div>
+        <div class="apple-signin-btn" onclick="socialSignIn('apple')" style="display:none;cursor:pointer;background:#000;color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:14px;padding:13px;font-weight:bold;font-size:14px;">  Apple ilə davam et</div>
         <div style="margin-top:10px; cursor:pointer; color:#f3e2ab; font-size:12px;" onclick="resetPassword()">Şifrəni unutdum?</div>
         <div class="close" onclick="closeLogin()">Bağla</div>
     </div>
@@ -1661,7 +1661,7 @@ setTimeout(function(){
         <div class="premiumBtn" onclick="performRegister()">QEYDİYYATDAN KEÇ</div>
         <div style="display:flex;align-items:center;gap:8px;margin:14px 0 8px;color:rgba(255,255,255,0.4);font-size:12px;"><div style="flex:1;height:1px;background:rgba(255,255,255,0.15);"></div>və ya<div style="flex:1;height:1px;background:rgba(255,255,255,0.15);"></div></div>
         <div onclick="socialSignIn('google')" style="cursor:pointer;background:#fff;color:#222;border-radius:14px;padding:13px;font-weight:bold;font-size:14px;margin-bottom:8px;">🇬 Google ilə davam et</div>
-        <div onclick="socialSignIn('apple')" style="cursor:pointer;background:#000;color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:14px;padding:13px;font-weight:bold;font-size:14px;">  Apple ilə davam et</div>
+        <div class="apple-signin-btn" onclick="socialSignIn('apple')" style="display:none;cursor:pointer;background:#000;color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:14px;padding:13px;font-weight:bold;font-size:14px;">  Apple ilə davam et</div>
         <div style="margin-top:10px; cursor:pointer; color:#f3e2ab; font-size:12px;" onclick="closeRegister();openLogin();">Hesabım var — Giriş</div>
         <div class="close" onclick="closeRegister()">Bağla</div>
     </div>
@@ -3471,6 +3471,7 @@ async function performRegister(){
 
 /* Google / Apple ilə giriş və qeydiyyat. Hesab ilk dəfədirsə kuryer sənədi yaradılır;
    telefon nömrəsi yoxdursa, ilk girişdə "Profilini tamamla" pəncərəsi soruşur. */
+/* Apple düyməsi hazırda gizlidir (class=apple-signin-btn, display:none). Apple Developer + Firebase Apple provayderi qurulandan sonra display:none silin. */
 async function socialSignIn(kind){
     window.__registering = true;
     try {
