@@ -2096,8 +2096,9 @@ GPS AKTİV
 
 <div id="notifyModal" class="modal">
 <div id="notifPermBox" style="display:none;margin-bottom:14px;padding:14px;border-radius:16px;border:1px solid rgba(212,175,55,0.45);background:linear-gradient(160deg,#1a1508,#0a0a0a);">
-  <div style="font-size:13px;line-height:1.5;opacity:0.85;">Yeni sifariş və admin mesajlarını telefonun bildiriş panelində görmək üçün icazə verin.</div>
-  <div class="premiumBtn" style="margin-top:10px;" onclick="window.initPush && window.initPush(true)">🔔 Telefon bildirişlərini aç</div>
+  <div style="font-size:13px;line-height:1.5;color:#f3e2ab !important;">Yeni sifariş və admin mesajlarını telefonun bildiriş panelində görmək üçün icazə verin.</div>
+  <div class="premiumBtn" style="margin-top:10px;" onclick="window.enableNotifications ? window.enableNotifications() : alert('Tətbiq hələ yüklənir, bir neçə saniyə sonra yenidən basın.')">🔔 Telefon bildirişlərini aç</div>
+  <div id="notifPermStatus" style="display:none;margin-top:10px;font-size:13px;line-height:1.5;color:#ffffff !important;white-space:pre-line;"></div>
 </div>
 <h3 style="color:#d4af37; margin-bottom:15px;">🔔 Bildirişlər</h3>
 <div id="notifyList"><div id="fbNotifyContainer"><p style="opacity:.6;text-align:center;font-size:13px;">Bildiriş yoxdur</p></div></div>
@@ -2413,11 +2414,11 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
   const VAPID_KEY = "";
 
   window.initPush = async (interactive) => {
-    const say = (m) => { if (interactive) { try { toast(m); } catch(e){} } };
+    const say = (m) => { if (interactive) { window.setNotifStatus(m); try { toast(m); } catch(e){} } };
     try {
       const supported = await isSupported().catch(() => false);
       if (!supported) { console.warn("Bu brauzer/mühit push-u dəstəkləmir."); say("Bu cihaz push bildirişlərini dəstəkləmir."); return; }
-      if (!window.auth.currentUser) return;
+      if (!window.auth.currentUser) { say("Əvvəlcə hesaba daxil olun."); return; }
 
       let permission = Notification.permission;
       if (permission === "default") permission = await Notification.requestPermission();
@@ -2439,8 +2440,10 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
       if (token) {
         await setDoc(doc(db, "couriers", window.auth.currentUser.uid), { fcmToken: token, fcmTokenUpdatedAt: new Date() }, { merge: true });
         console.log("✅ Push token qeydə alındı");
+        window.__pushFailed = false;
         say("🔔 Bildirişlər aktivdir");
       } else {
+        window.__pushFailed = true; window.updateNotifPermBox && window.updateNotifPermBox();
         say("Bildiriş tokeni alınmadı, bir az sonra yenidən cəhd edin.");
       }
 
@@ -2455,8 +2458,40 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
       });
     } catch (e) {
       console.error("Push init xətası:", e);
+      window.__pushFailed = true; window.updateNotifPermBox && window.updateNotifPermBox();
       say("Bildiriş qoşulmadı: " + ((e && (e.code || e.message)) || 'naməlum xəta'));
     }
+  };
+
+  /* Bildiriş düyməsinin nəticəsi qutunun içində yazılır ki, "heç nə olmur" vəziyyəti qalmasın */
+  window.setNotifStatus = (m) => {
+    const el = document.getElementById('notifPermStatus');
+    if (el) { el.innerText = m; el.style.display = 'block'; }
+  };
+
+  const NOTIF_HELP = "Əl ilə açın:\n1) Telefon Ayarlar → Tətbiqlər → GO ROUTE Kuryer → Bildirişlər.\n2) Orada alınmasa: Chrome → ⋮ → Ayarlar → Sayt ayarları → Bildirişlər → bu sayta icazə verin.\nSonra tətbiqi bağlayıb yenidən açın.";
+
+  window.enableNotifications = async () => {
+    const show = window.setNotifStatus;
+    if (!('Notification' in window)) { show("Bu cihaz və ya tətbiq bildirişləri dəstəkləmir. Tətbiqi Chrome ilə açıb yoxlayın."); return; }
+    let permission = Notification.permission;
+    if (permission === "default") {
+      show("⏳ İcazə pəncərəsi gözlənilir...");
+      const slow = setTimeout(() => show("İcazə pəncərəsi cavab vermir.\n" + NOTIF_HELP), 8000);
+      try {
+        permission = await Notification.requestPermission(); // birbaşa toxunuşdan çağırılır
+      } catch (e) {
+        show("İcazə istənilə bilmədi: " + ((e && e.message) || e) + "\n" + NOTIF_HELP);
+        return;
+      } finally { clearTimeout(slow); }
+    }
+    if (permission !== "granted") {
+      show((permission === "denied" ? "🔕 Bildiriş icazəsi bloklanıb.\n" : "İcazə verilmədi.\n") + NOTIF_HELP);
+      return;
+    }
+    show("⏳ İcazə var, bildirişlər qoşulur...");
+    const slow = setTimeout(() => show("Qoşulma gecikir. İnterneti yoxlayıb tətbiqi yenidən açın."), 15000);
+    try { await window.initPush(true); } finally { clearTimeout(slow); }
   };
 
   /* ---- CİHAZ İZİ (İMEİ ƏVƏZEDİCİSİ) ----
@@ -3061,7 +3096,7 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
   window.updateNotifPermBox = function(){
       const box = document.getElementById('notifPermBox');
       if (!box) return;
-      const ok = ('Notification' in window) && Notification.permission === 'granted';
+      const ok = ('Notification' in window) && Notification.permission === 'granted' && !window.__pushFailed;
       box.style.display = ok ? 'none' : 'block';
   };
   window.openNotifications = function(){
