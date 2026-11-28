@@ -3904,7 +3904,7 @@ closeModal('navModal');
 function support(){window.open('https://wa.me/994702484852');}
 
 function playSoundLoop(){
-    let sound = document.getElementById('notifSound');
+    let sound = document.getElementById('orderSound');
     let alertDiv = document.getElementById('orderAlert');
     if(window.notifSoundEnabled !== false){
         sound.loop = true;
@@ -3915,7 +3915,7 @@ function playSoundLoop(){
 }
 
 function stopSoundLoop(){
-    let sound = document.getElementById('notifSound');
+    let sound = document.getElementById('orderSound');
     let alertDiv = document.getElementById('orderAlert');
     sound.pause();
     sound.currentTime = 0;
@@ -4374,6 +4374,7 @@ let info=document.getElementById('gpsInfo'); info.classList.add('active'); setTi
 }
 </script>
    
-<audio id="notifSound" src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3" preload="auto"></audio>
+<audio id="notifSound" src="bildiris-sesi.mp3" preload="auto"></audio>
+<audio id="orderSound" src="sifaris-sesi.mp3" preload="auto"></audio>
 </body>
 </html>
