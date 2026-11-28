@@ -52,6 +52,12 @@ window.showSystemNotif = async function(title, body, tag){
   /* 3D rejimi: vektor xəritə (əyilmə/tilt + 3D binalar). MAP_ID üçün Google Cloud-da öz Map ID-nizi yaradıb yazın;
      'DEMO_MAP_ID' yalnız sınaq üçündür. USE3D=false olsa, əvvəlki 2D (stilli) xəritə işləyir. */
   var USE3D = true, MAP_ID = 'DEMO_MAP_ID', TILT = 55;
+  /* Bazadan gələn mətni HTML-ə qoymazdan əvvəl zərərsizləşdirir */
+  window.escHtml = function (v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  };
   var GMAPS_KEY = 'AIzaSyAQcVU7_ac2e73cMF__xd_t40Xu2kJchF4';
   var ready = false, queue = [];
   function whenReady(fn){ if (ready) fn(); else queue.push(fn); }
@@ -1782,7 +1788,7 @@ GPS AKTİV
     <span class="btn-icon danger">🚪</span><span class="btn-label">Hesabdan çıxış</span><span class="btn-chevron">›</span>
 </div>
 
-<div class="btn" onclick="openModal('deleteAccountModal')" style="border: 1px solid #ff4444; color: #ff4444; opacity:0.9;">
+<div class="btn" onclick="openDeleteAccount()" style="border: 1px solid #ff4444; color: #ff4444; opacity:0.9;">
     <span class="btn-icon danger">🗑️</span><span class="btn-label">Hesabı sil</span><span class="btn-chevron">›</span>
 </div>
 
@@ -2018,7 +2024,7 @@ GPS AKTİV
 • Saxlanılmış kart məlumatı (son 4 rəqəm) silinəcək<br>
 • Balansınız və hesab girişiniz artıq bərpa oluna bilməyəcək<br>
 • Tamamlanmış sifariş tarixçəniz qanuni saxlama tələbləri üçün anonimləşdirilmiş şəkildə saxlanıla bilər</p>
-<p style="margin-top:14px;opacity:0.8;">Davam etmək üçün şifrənizi təsdiq edin:</p>
+<p id="deleteAccountHint" style="margin-top:14px;opacity:0.8;">Davam etmək üçün şifrənizi təsdiq edin:</p>
 <input id="deleteAccountPassword" type="password" placeholder="Cari şifrəniz" style="margin-top:10px;">
 <div class="premiumBtn" style="background:linear-gradient(90deg,#ff4444,#ff8080);color:#2a0000;margin-top:16px;" onclick="confirmDeleteAccount()">Hesabı həmişəlik sil</div>
 <div class="close" onclick="closeModal('deleteAccountModal')">Ləğv et</div>
@@ -2193,7 +2199,7 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
   import { getFirestore, collection, query, where, onSnapshot, doc, updateDoc, getDoc, setDoc, addDoc, deleteDoc, increment, limit, orderBy, runTransaction } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
-  import { getAuth, GoogleAuthProvider, OAuthProvider, signInWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, onAuthStateChanged, signOut, deleteUser, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js";
+  import { getAuth, GoogleAuthProvider, OAuthProvider, signInWithPopup, reauthenticateWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, onAuthStateChanged, signOut, deleteUser, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js";
   import { getMessaging, getToken, onMessage, isSupported } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-messaging.js";
 
   const firebaseConfig = {
@@ -2222,6 +2228,7 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
   window.signOut = signOut;
   window.deleteUser = deleteUser;
   window.reauthenticateWithCredential = reauthenticateWithCredential;
+  window.reauthenticateWithPopup = reauthenticateWithPopup;
   window.EmailAuthProvider = EmailAuthProvider;
   window.deleteDoc = deleteDoc;
   window.setDoc = setDoc;
@@ -2719,7 +2726,7 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
             const name = item.name || item.productName || item.title || 'Məhsul';
             const qty = item.quantity ?? item.qty ?? item.count ?? item.amount ?? 1;
             const li = document.createElement('li');
-            li.innerHTML = `<span class="ol-item-name">${name}</span><span class="ol-item-qty">${qty} əd</span>`;
+            li.innerHTML = `<span class="ol-item-name">${escHtml(name)}</span><span class="ol-item-qty">${escHtml(qty)} əd</span>`;
             listEl.appendChild(li);
         });
     }
@@ -2863,10 +2870,10 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
             let dateStr = o.deliveredAt ? new Date(o.deliveredAt).toLocaleString('az-AZ') : '---';
             return `
             <div class="big-card" style="flex-direction:column; align-items:flex-start; border-left:4px solid #d4af37; background:#161616;">
-                <small style="color:#d4af37; font-weight:bold; font-size:10px;">#${o.id.substring(0,8)} · ${dateStr}</small>
-                <div style="color:white; font-size:15px; font-weight:600; margin-top:4px;">${o.restaurantName || 'Restoran'} → ${o.customerName || 'Müştəri'}</div>
-                <div style="color:#999; font-size:12px; margin-top:2px;">${o.customerAddress || '---'}</div>
-                <div style="color:#4fc3ff; font-weight:bold; margin-top:6px;">${o.totalAmount || o.price || 0} AZN</div>
+                <small style="color:#d4af37; font-weight:bold; font-size:10px;">#${escHtml(o.id.substring(0,8))} · ${dateStr}</small>
+                <div style="color:white; font-size:15px; font-weight:600; margin-top:4px;">${escHtml(o.restaurantName || 'Restoran')} → ${escHtml(o.customerName || 'Müştəri')}</div>
+                <div style="color:#999; font-size:12px; margin-top:2px;">${escHtml(o.customerAddress || '---')}</div>
+                <div style="color:#4fc3ff; font-weight:bold; margin-top:6px;">${escHtml(o.totalAmount || o.price || 0)} AZN</div>
             </div>`;
         }).join("");
     }
@@ -2975,8 +2982,8 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
                 const label = { pending: "⏳ Gözləyir", approved: "✅ Təsdiqləndi", rejected: "❌ Rədd edildi" };
                 histEl.innerHTML = items.map(w => `
                   <div class="item" style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #222;">
-                    <div><b>${parseFloat(w.amount).toFixed(2)} AZN</b><br><small style="color:#999;">${w.card || ''}</small></div>
-                    <small class="${cls[w.status] || ''}">${label[w.status] || w.status}</small>
+                    <div><b>${parseFloat(w.amount).toFixed(2)} AZN</b><br><small style="color:#999;">${escHtml(w.card || '')}</small></div>
+                    <small class="${cls[w.status] || ''}">${label[w.status] || escHtml(w.status)}</small>
                   </div>`).join("");
             }
         }
@@ -3081,8 +3088,8 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
             } else {
                 container.innerHTML = items.map(n => `
                     <div class="btn" style="flex-direction:column; align-items:flex-start; cursor:default;">
-                        <b>${n.title || 'Bildiriş'}</b>
-                        <span style="opacity:.75; font-size:13px; margin-top:4px;">${n.body || ''}</span>
+                        <b>${escHtml(n.title || 'Bildiriş')}</b>
+                        <span style="opacity:.75; font-size:13px; margin-top:4px;">${escHtml(n.body || '')}</span>
                     </div>`).join("");
             }
         }
@@ -3379,15 +3386,36 @@ function handleTouchMove(e) {
     }
 }
 
+let __gpsWarned = false;
+
+/* GPS xətası: icazə yoxdursa kuryer OFFLINE edilir, siqnal yoxdursa bir dəfə xəbərdarlıq çıxır */
+function handleGeoError(err) {
+    if (!online || !err) return;
+    if (err.code === 1) { // PERMISSION_DENIED
+        toggleStatus();
+        alert("📍 Məkan icazəsi bağlıdır, ona görə OFFLINE edildiniz.\n\nTelefonun tənzimləmələrində GO ROUTE Kuryer (və ya brauzer) üçün Məkan icazəsini açıb yenidən ONLINE olun.");
+    } else if (err.code === 2 && !__gpsWarned) { // POSITION_UNAVAILABLE
+        __gpsWarned = true;
+        toast("📍 GPS siqnalı yoxdur. Telefonda Məkanı (GPS) yandırın.");
+    }
+}
+
 function startLiveTracking() {
     if (!navigator.geolocation) { toast("GPS dəstəklənmir"); return; }
+    __gpsWarned = false;
     navigator.geolocation.getCurrentPosition((position) => {
+        if (!online) return; // cavab gələnə qədər OFFLINE edilib
         const lat = position.coords.latitude;
         const lng = position.coords.longitude;
         courierMarker.setLatLng([lat, lng]);
         map.setView([lat, lng], 15);
         startWatchTracking();
-    });
+    }, (err) => {
+        if (!online) return;
+        handleGeoError(err);
+        // İlk mövqe gecikibsə, canlı izləmə yenə də başlasın
+        if (online) startWatchTracking();
+    }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
 }
 
 // Kuryerin son Firestore-a yazılan mövqeyi və vaxtı - Wolt-tərzi throttling üçün.
@@ -3414,6 +3442,7 @@ function startWatchTracking() {
     const options = { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 };
     watchId = navigator.geolocation.watchPosition(
         async (position) => {
+            __gpsWarned = false;
             const lat = position.coords.latitude;
             const lng = position.coords.longitude;
             // Ekranda marker HƏR ZAMAN hamar hərəkət edir - bu, yalnız vizual/lokal
@@ -3445,13 +3474,16 @@ function startWatchTracking() {
                 }
             } catch (e) { console.error("❌ Firebase xətası:", e); }
         },
-        null,
+        handleGeoError,
         options
     );
 }
 
 function stopLiveTracking() {
     if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+    watchId = null;           // növbəti ONLINE-da izləmə yenidən başlasın
+    __lastWrittenPos = null;  // ilk mövqe dərhal serverə yazılsın
+    __lastWriteTime = 0;
 }
 
 let online=false;
@@ -3663,18 +3695,44 @@ async function logout() {
    Firebase tələb edir ki, hesab silinməzdən əvvəl istifadəçi yaxınlarda
    yenidən doğrulanmış (re-authenticated) olsun, ona görə şifrə soruşulur.
    Əvvəlcə Firestore-dakı profil sənədi, sonra Auth hesabı silinir. */
+function usesPasswordLogin(user){
+    return (user.providerData || []).some(p => p.providerId === 'password');
+}
+
+/* Google/Apple ilə girənlərdə şifrə yoxdur - şifrə xanası gizlədilir */
+function openDeleteAccount(){
+    const user = window.auth && window.auth.currentUser;
+    if(!user){ toast("Zəhmət olmasa yenidən daxil olun."); return; }
+    const withPass = usesPasswordLogin(user);
+    const input = document.getElementById('deleteAccountPassword');
+    input.value = '';
+    input.style.display = withPass ? '' : 'none';
+    document.getElementById('deleteAccountHint').innerText = withPass
+        ? "Davam etmək üçün şifrənizi təsdiq edin:"
+        : "Davam etmək üçün düyməyə basın və açılan pəncərədə hesabınızı təsdiq edin.";
+    openModal('deleteAccountModal');
+}
+
 async function confirmDeleteAccount(){
     const user = window.auth.currentUser;
     if(!user){ toast("Zəhmət olmasa yenidən daxil olun."); return; }
 
+    const withPass = usesPasswordLogin(user);
     const password = document.getElementById('deleteAccountPassword').value;
-    if(!password){ toast("Zəhmət olmasa şifrənizi daxil edin."); return; }
-
-    if(!confirm("Son təsdiq: hesabınız və bütün məlumatlarınız həmişəlik silinəcək. Davam edilsin?")) return;
+    if(withPass && !password){ toast("Zəhmət olmasa şifrənizi daxil edin."); return; }
 
     try {
-        const credential = window.EmailAuthProvider.credential(user.email, password);
-        await window.reauthenticateWithCredential(user, credential);
+        if(withPass){
+            const credential = window.EmailAuthProvider.credential(user.email, password);
+            await window.reauthenticateWithCredential(user, credential);
+        } else {
+            // Pəncərə birbaşa düymə toxunuşundan açılmalıdır, əks halda brauzer bloklayır
+            const isApple = (user.providerData || []).some(p => p.providerId === 'apple.com');
+            const provider = isApple ? new window.OAuthProvider('apple.com') : new window.GoogleAuthProvider();
+            await window.reauthenticateWithPopup(user, provider);
+        }
+
+        if(!confirm("Son təsdiq: hesabınız və bütün məlumatlarınız həmişəlik silinəcək. Davam edilsin?")) return;
 
         try {
             await window.deleteDoc(window.doc(window.db, "couriers", user.uid));
@@ -3685,13 +3743,15 @@ async function confirmDeleteAccount(){
         toast("Hesabınız silindi.");
         setTimeout(() => location.reload(), 1200);
     } catch(e) {
-        if(e.code === 'auth/wrong-password' || e.code === 'auth/invalid-credential'){
-            toast("Şifrə yanlışdır.");
-        } else if(e.code === 'auth/too-many-requests'){
-            toast("Çox sayda cəhd. Bir az sonra yenidən yoxlayın.");
-        } else {
-            toast("Xəta: " + e.message);
-        }
+        const m = {
+            "auth/wrong-password": "Şifrə yanlışdır.",
+            "auth/invalid-credential": withPass ? "Şifrə yanlışdır." : "Hesab təsdiqlənmədi.",
+            "auth/too-many-requests": "Çox sayda cəhd. Bir az sonra yenidən yoxlayın.",
+            "auth/popup-closed-by-user": "Təsdiq pəncərəsi bağlandı.",
+            "auth/popup-blocked": "Brauzer pəncərəni blokladı. İcazə verib yenidən cəhd edin.",
+            "auth/user-mismatch": "Başqa hesab seçildi. Daxil olduğunuz hesabı seçin."
+        };
+        toast(m[e.code] || ("Xəta: " + e.message));
     }
 }
 
@@ -3722,7 +3782,7 @@ startLiveTracking();
 if (typeof window.listenLiveOrders === 'function') { window.listenLiveOrders(); }
 if (typeof window.listenMyActiveOrder === 'function') { window.listenMyActiveOrder(); }
 try { localStorage.setItem('gorouteWasOnline', '1'); } catch(e){}
-setTimeout(()=>{ panel.classList.remove('active'); status.classList.add('active'); },4000);
+setTimeout(()=>{ if(!online) return; panel.classList.remove('active'); status.classList.add('active'); },4000);
 }else{
 s.classList.remove('premium');
 s.innerText='OFFLINE';
