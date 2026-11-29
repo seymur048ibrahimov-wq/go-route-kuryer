@@ -1944,7 +1944,7 @@ GPS AKTİV
 <p><b>Qeydiyyat məlumatları:</b> ad, soyad, telefon nömrəsi, e-poçt ünvanı, profil şəkli (istəyə bağlı; sifariş zamanı müştəriyə göstərilə bilər).<br>
 <b>Lokasiya məlumatları:</b> GPS koordinatları — sifarişin qəbulu, marşrutun qurulması və çatdırılmanın izlənməsi üçün, tətbiq aktiv istifadə olunduğu müddətdə.<br>
 <b>Sifariş məlumatları:</b> çatdırılma tarixçəsi, məsafə, qazanc, status.<br>
-<b>Maliyyə istinad məlumatı:</b> ödəniş kartının yalnız son 4 rəqəmi və sahibinin adı (tam kart nömrəsi, bitmə tarixi və CVV heç vaxt saxlanılmır). Balans çıxarma sorğularında göstərdiyiniz bank kartı/IBAN nömrəsi yalnız köçürmənin həyata keçirilməsi üçün istifadə olunur.<br>
+<b>Maliyyə məlumatı:</b> balans çıxarma sorğusunda göstərdiyiniz bank kartı nömrəsi və ya IBAN, kart sahibinin adı və soyadı köçürmənin həyata keçirilməsi və maliyyə uçotu üçün sorğu qeydində saxlanılır. Kartın bitmə tarixi və CVV kodu soruşulmur.<br>
 <b>Texniki məlumatlar:</b> cihaz növü, əməliyyat sistemi, tətbiq versiyası, bildiriş göndərmək üçün cihaz identifikatoru.</p>
 
 <h4 style="color:#d4af37;margin-top:16px;">3. Məlumatlardan istifadə məqsədi</h4>
@@ -1960,7 +1960,7 @@ GPS AKTİV
 <p>Hesab və sifariş məlumatları hesabınız aktiv olduğu müddətdə saxlanılır. Hesabın silinməsi tələb olunduqda, qanuni saxlama öhdəlikləri (məs. maliyyə hesabatlığı) istisna olmaqla, məlumatlar 30 gün ərzində silinir.</p>
 
 <h4 style="color:#d4af37;margin-top:16px;">7. Təhlükəsizlik</h4>
-<p>Məlumatlarınız şifrələnmiş bağlantılar (HTTPS) və giriş nəzarətli baza (Firebase Security Rules) vasitəsilə qorunur. Ödəniş kartı məlumatları PCI-DSS standartlarına uyğun olaraq tam formada heç vaxt saxlanılmır.</p>
+<p>Məlumatlarınız şifrələnmiş bağlantılar (HTTPS) və giriş nəzarətli baza (Firebase Security Rules) vasitəsilə qorunur.</p>
 
 <h4 style="color:#d4af37;margin-top:16px;">8. Hüquqlarınız</h4>
 <p>İstənilən vaxt aşağıdakı hüquqlardan istifadə edə bilərsiniz: məlumatlarınıza giriş tələb etmək, onları düzəltmək, hesabınızı və məlumatlarınızı silmək. Hesabı tətbiqdə Hesab → "Hesabı sil" bölməsindən dərhal silə və ya <a href="delete-account.html" style="color:#4fc3ff;">hesabın silinməsi səhifəsindən</a> sorğu göndərə bilərsiniz. Siyasətin veb versiyası: <a href="privacy-policy.html" style="color:#4fc3ff;">privacy-policy.html</a>.</p>
@@ -1994,6 +1994,7 @@ GPS AKTİV
 <p>Kuryer GO ROUTE-un işçisi deyil, müstəqil podratçı statusunda fəaliyyət göstərir. Sifarişləri vaxtında, ehtiyatla və qanunla müəyyən edilmiş yol hərəkəti qaydalarına uyğun çatdırmaq kuryerin öhdəliyidir. Nəqliyyat vasitəsinin sığortası və qanuni idarəetmə hüququ kuryerin öz məsuliyyətindədir.</p>
 
 <h4 style="color:#d4af37;margin-top:16px;">5. Ödəniş və komissiya</h4>
+<p>Balans çıxarma sorğusunda minimum məbləğ 10 AZN-dir və hər sorğudan komissiya tutulur: 10–20 AZN — 1 AZN, 20-dən yuxarı 30-a qədər — 2 AZN, 30-dan yuxarı 40-a qədər — 3 AZN və hər sonrakı 10 AZN üçün əlavə 1 AZN.</p>
 <p>Hər çatdırılan sifariş üçün qazanc tətbiqdə göstərilən tarifə əsasən hesablanır və kuryerin balansına əlavə olunur. Balansın çıxarılması tələbi göndərildikdə, ödəniş göstərilən bank hesabı/kart məlumatına uyğun olaraq admin təsdiqindən sonra 3 iş günü ərzində həyata keçirilir. Yanlış hesab məlumatı verilməsindən yaranan gecikmələrə görə platforma məsuliyyət daşımır.</p>
 
 <h4 style="color:#d4af37;margin-top:16px;">6. Məsuliyyətin məhdudlaşdırılması</h4>
@@ -2023,7 +2024,8 @@ GPS AKTİV
 <p>• Profil məlumatlarınız (ad, telefon, e-poçt) bazadan silinəcək<br>
 • Saxlanılmış kart məlumatı (son 4 rəqəm) silinəcək<br>
 • Balansınız və hesab girişiniz artıq bərpa oluna bilməyəcək<br>
-• Tamamlanmış sifariş tarixçəniz qanuni saxlama tələbləri üçün anonimləşdirilmiş şəkildə saxlanıla bilər</p>
+• Tamamlanmış sifariş tarixçəniz qanuni saxlama tələbləri üçün anonimləşdirilmiş şəkildə saxlanıla bilər<br>
+• Pul çıxarma sorğuları (kart nömrəsi və ya IBAN, kart sahibinin adı və soyadı daxil olmaqla) maliyyə uçotu üçün saxlanıla bilər</p>
 <p id="deleteAccountHint" style="margin-top:14px;opacity:0.8;">Davam etmək üçün şifrənizi təsdiq edin:</p>
 <input id="deleteAccountPassword" type="password" placeholder="Cari şifrəniz" style="margin-top:10px;">
 <div class="premiumBtn" style="background:linear-gradient(90deg,#ff4444,#ff8080);color:#2a0000;margin-top:16px;" onclick="confirmDeleteAccount()">Hesabı həmişəlik sil</div>
@@ -2043,7 +2045,6 @@ GPS AKTİV
 
 <div class="vip-action-row">
 <div class="vip-action-btn" onclick="openCourierWithdraw()">💸 Pul çıxar</div>
-<div class="vip-action-btn outline" onclick="openModal('cardModal')">➕ Kart əlavə et</div>
 </div>
 
 <div class="vip-perk"><div class="ico">⚡</div><div>Pik saatlarda qazanc dərəcən <b>avtomatik artır</b></div></div>
@@ -2060,38 +2061,13 @@ GPS AKTİV
 <div id="courierWithdrawModal" class="modal">
 <h3>💸 Pul Çıxar</h3>
 <div class="balanceBox" style="margin:10px 0;">Mövcud balans: <span id="courierWithdrawBalance">0.00 AZN</span></div>
-<input id="courierWithdrawAmount" type="number" placeholder="Çıxarmaq istədiyiniz məbləğ (AZN)" style="width:100%;margin-bottom:10px;">
-<input id="courierWithdrawCard" placeholder="Kart nömrəsi / IBAN" style="width:100%;margin-bottom:10px;">
-<div class="premiumBtn" onclick="submitCourierWithdraw()">Sorğunu göndər</div>
+<input id="courierWithdrawAmount" type="number" inputmode="decimal" min="10" step="0.01" placeholder="Məbləğ (minimum 10 AZN)" oninput="updateWithdrawSummary()" style="width:100%;margin-bottom:10px;">
+<input id="courierWithdrawCard" autocomplete="off" autocapitalize="characters" maxlength="40" placeholder="16 rəqəmli kart və ya AZ IBAN" style="width:100%;margin-bottom:10px;">
+<input id="courierWithdrawName" autocomplete="name" maxlength="60" placeholder="Kart sahibinin adı və soyadı" style="width:100%;margin-bottom:10px;">
+<div id="courierWithdrawSummary" style="display:none;margin-bottom:10px;padding:10px 12px;border-radius:12px;border:1px solid rgba(212,175,55,0.45);font-size:14px;line-height:1.7;color:#f3e2ab;"></div>
+<p style="font-size:12px;opacity:0.7;line-height:1.5;margin-bottom:10px;">Komissiya hər sorğudan tutulur: 10–20 AZN — 1 AZN, 20-dən yuxarı 30-a qədər — 2 AZN, 30-dan yuxarı 40-a qədər — 3 AZN və hər sonrakı 10 AZN üçün +1 AZN. Bitmə tarixi və CVV soruşulmur.</p>
+<div class="premiumBtn" id="courierWithdrawSend" onclick="submitCourierWithdraw()">Sorğunu göndər</div>
 <div class="close" onclick="closeModal('courierWithdrawModal')">Bağla</div>
-</div>
-
-<div id="cardModal" class="modal premium-card">
-<div class="live-border"></div>
-<div class="card3d" id="card3d">
-<div class="card-face front">
-<div class="card-top">
-<div class="bank" id="bankName">GO ROUTE</div>
-<div class="visaLogo" id="cardType">💳</div>
-</div>
-<div class="chip"></div>
-<div class="card-number" id="cardPreview">**** **** **** 0000</div>
-<div class="card-bottom">
-<div><span>Kart sahibi</span><h4 id="namePreview">AD SOYAD</h4></div>
-<div><span>Məqsəd</span><h4>Qazanc ödənişi</h4></div>
-</div>
-</div>
-<div class="card-face back">
-<div class="blackLine"></div>
-<div class="cvvBox" style="text-align:center;">Yalnız son 4 rəqəm saxlanılır</div>
-</div>
-</div>
-<input id="cardNumber" maxlength="19" placeholder="Kart nömrəsi">
-<input id="cardName" placeholder="Ad Soyad">
-<p style="font-size:12px;opacity:0.6;margin-top:10px;line-height:1.5;">Kart yalnız qazancınızın sizə köçürülməsi üçün istifadə olunur. Bitmə tarixi və CVV kodu heç vaxt soruşulmur və saxlanılmır.</p>
-<div class="premiumBtn" onclick="confirmCard()">💳 Təsdiqlə</div>
-<div class="balanceBox">💰 Balans:<span id="balance">0.00</span> AZN</div>
-<div class="close" onclick="closeModal('cardModal')">Bağla</div>
 </div>
 
 <div id="notifyModal" class="modal">
@@ -3017,7 +2993,7 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
                 const label = { pending: "⏳ Gözləyir", approved: "✅ Təsdiqləndi", rejected: "❌ Rədd edildi" };
                 histEl.innerHTML = items.map(w => `
                   <div class="item" style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #222;">
-                    <div><b>${parseFloat(w.amount).toFixed(2)} AZN</b><br><small style="color:#999;">${escHtml(w.card || '')}</small></div>
+                    <div><b>${parseFloat(w.amount).toFixed(2)} AZN</b>${w.payout != null ? `<br><small style="color:#f3e2ab;">Komissiya ${Number(w.commission).toFixed(2)} · Sizə ${Number(w.payout).toFixed(2)} AZN</small>` : ''}<br><small style="color:#999;">${escHtml(w.card || '')}</small></div>
                     <small class="${cls[w.status] || ''}">${label[w.status] || escHtml(w.status)}</small>
                   </div>`).join("");
             }
@@ -3029,21 +3005,65 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
     });
   };
 
+  /* Pul çıxarma qaydaları. Komissiya: 10–20 AZN = 1, (20–30] = 2, (30–40] = 3 ... (admin paneldə eyni düstur) */
+  const WITHDRAW_MIN = 10;
+  const withdrawFee = (a) => Math.max(1, Math.ceil(Math.round(a * 100) / 1000) - 1);
+  const isValidCard = (v) => {
+    if (!/^\d{16}$/.test(v) || /^(\d)\1+$/.test(v)) return false;
+    let sum = 0;
+    for (let i = 0; i < 16; i++) { let n = +v[i]; if (i % 2 === 0) { n *= 2; if (n > 9) n -= 9; } sum += n; }
+    return sum % 10 === 0;
+  };
+  const isValidAzIban = (v) => {
+    if (!/^AZ\d{2}[A-Z]{4}[A-Z0-9]{20}$/.test(v)) return false;
+    const digits = (v.slice(4) + v.slice(0, 4)).replace(/[A-Z]/g, (c) => String(c.charCodeAt(0) - 55));
+    let r = 0;
+    for (const d of digits) r = (r * 10 + +d) % 97;
+    return r === 1;
+  };
+  let withdrawBusy = false;
+  const setWithdrawBusy = (on) => {
+    withdrawBusy = on;
+    const b = document.getElementById('courierWithdrawSend');
+    if (!b) return;
+    b.innerText = on ? 'Göndərilir...' : 'Sorğunu göndər';
+    b.style.opacity = on ? '0.5' : '';
+    b.style.pointerEvents = on ? 'none' : '';
+  };
+  window.updateWithdrawSummary = () => {
+    const box = document.getElementById('courierWithdrawSummary');
+    const a = Number(document.getElementById('courierWithdrawAmount').value);
+    if (!Number.isFinite(a) || a < WITHDRAW_MIN) { box.style.display = 'none'; box.innerHTML = ''; return; }
+    const fee = withdrawFee(a);
+    box.style.display = 'block';
+    box.innerHTML = `Balansdan çıxılacaq: <b>${a.toFixed(2)} AZN</b><br>Komissiya: <b>${fee.toFixed(2)} AZN</b><br>Sizə köçürüləcək: <b>${(a - fee).toFixed(2)} AZN</b>`;
+  };
+
   window.openCourierWithdraw = () => {
     if (!window.auth.currentUser) { toast("Login olun!"); return; }
     document.getElementById('courierWithdrawBalance').innerText = courierWalletBalance.toFixed(2) + " AZN";
+    window.updateWithdrawSummary();
     openModal('courierWithdrawModal');
   };
 
   window.submitCourierWithdraw = async () => {
+    if (withdrawBusy) return;
     const user = window.auth.currentUser;
     if (!user) { toast("Login olun!"); return; }
 
-    const amount = parseFloat(document.getElementById('courierWithdrawAmount').value);
-    const card = document.getElementById('courierWithdrawCard').value.trim();
+    const amount = Number(document.getElementById('courierWithdrawAmount').value);
+    const card = document.getElementById('courierWithdrawCard').value.replace(/[\s-]+/g, '').toUpperCase();
+    const holder = document.getElementById('courierWithdrawName').value.trim().replace(/\s+/g, ' ');
 
-    if (!amount || amount <= 0) { toast("Məbləği düzgün daxil edin!"); return; }
-    if (!card) { toast("Kart nömrəsi / IBAN daxil edin!"); return; }
+    if (!Number.isFinite(amount) || amount <= 0) { toast("Məbləği düzgün daxil edin!"); return; }
+    if (amount < WITHDRAW_MIN) { toast("Minimum məbləğ " + WITHDRAW_MIN + " AZN-dir!"); return; }
+    if (Math.abs(amount * 100 - Math.round(amount * 100)) > 1e-6) { toast("Məbləğdə ən çox 2 onluq rəqəm ola bilər!"); return; }
+    if (!isValidCard(card) && !isValidAzIban(card)) { toast("Kart nömrəsi (16 rəqəm) və ya AZ IBAN düzgün deyil!"); return; }
+    if (!/^[\p{L}'’-]{2,}( [\p{L}'’-]{2,})+$/u.test(holder)) { toast("Kart sahibinin adını və soyadını yazın!"); return; }
+
+    const commission = withdrawFee(amount);
+    const payout = Math.round((amount - commission) * 100) / 100;
+    setWithdrawBusy(true);
 
     try {
         const nameEl = document.getElementById('infoFullName');
@@ -3056,7 +3076,7 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
         await runTransaction(db, async (tx) => {
             const courierSnap = await tx.get(courierRef);
             const currentBalance = parseFloat((courierSnap.exists() ? courierSnap.data().walletBalance : 0) || 0);
-            if (amount > currentBalance) {
+            if (amount > currentBalance + 0.001) {
                 throw new Error("INSUFFICIENT_BALANCE");
             }
             tx.update(courierRef, { walletBalance: increment(-amount) });
@@ -3065,18 +3085,25 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
                 courierId: user.uid,
                 courierName: (nameEl && nameEl.innerText) || "Kuryer",
                 amount,
+                commission,
+                payout,
                 card,
+                holder,
                 status: "pending",
                 createdAt: Date.now()
             });
         });
         document.getElementById('courierWithdrawAmount').value = "";
         document.getElementById('courierWithdrawCard').value = "";
+        document.getElementById('courierWithdrawName').value = "";
+        window.updateWithdrawSummary();
         toast("Pul çıxarma sorğunuz göndərildi! Admin təsdiqləyəndən sonra ödəniş ediləcək.");
         closeModal('courierWithdrawModal');
     } catch (e) {
         if (e.message === "INSUFFICIENT_BALANCE") toast("Balansınız kifayət qədər deyil!");
         else toast("Xəta baş verdi: " + e.message);
+    } finally {
+        setWithdrawBusy(false);
     }
   };
 
@@ -4316,54 +4343,6 @@ window.autoSkipOrder = function(orderId){
     toast('⏱ 60 saniyə ərzində qəbul olunmadı, sifariş bağlandı.');
 };
 
-const cardNumber=document.getElementById('cardNumber');
-cardNumber.addEventListener('input',()=>{
-let value=cardNumber.value.replace(/\s/g,'');
-value=value.replace(/(\d{4})/g,'$1 ').trim();
-cardNumber.value=value;
-document.getElementById('cardPreview').innerText=value || '**** **** **** 0000';
-});
-
-function flipCard(x){ const card=document.getElementById('card3d'); if(x){ card.classList.add('flip'); }else{ card.classList.remove('flip'); } }
-
-/* TƏHLÜKƏSİZLİK: Tam kart nömrəsi (PAN), bitmə tarixi və CVV HEÇ VAXT
-   bazaya (Firestore) və ya hər hansı serverə göndərilmir/saxlanılmır.
-   Bu, PCI-DSS tələblərinin pozulmasının qarşısını alır. Əvəzində yalnız
-   kartın son 4 rəqəmi (identifikasiya üçün) və sahibinin adı saxlanılır.
-   Real ödəniş/balans əməliyyatları üçün lisenziyalı ödəniş provayderi
-   (məs. Payriff, Kapital Bank E-commerce) inteqrasiyası tələb olunur —
-   kart nömrəsi birbaşa o provayderin təhlükəsiz (tokenləşdirmə) sisteminə
-   ötürülməlidir, heç vaxt öz bazanıza deyil. */
-function maskCardNumber(raw){
-    const digits = raw.replace(/\s/g,'');
-    if(digits.length < 4) return null;
-    return digits.slice(-4);
-}
-async function confirmCard(){
-    const cardNumRaw = document.getElementById('cardNumber').value.trim();
-    const cardHolder = document.getElementById('cardName').value.trim();
-    if(!cardNumRaw || !cardHolder){ toast('Zəhmət olmasa bütün xanaları doldurun.'); return; }
-
-    const last4 = maskCardNumber(cardNumRaw);
-    if(!last4){ toast('Kart nömrəsi düzgün deyil.'); return; }
-
-    if(window.auth && window.auth.currentUser && window.db){
-        try{
-            // Yalnız son 4 rəqəm və sahibinin adı saxlanılır — tam nömrə, bitmə
-            // tarixi və CVV bu obyektə DAXİL EDİLMİR və heç bir dəyişəndə saxlanmır.
-            await window.setDoc(window.doc(window.db, "couriers", window.auth.currentUser.uid), {
-                savedCard: { last4: last4, holder: cardHolder, updatedAt: new Date() }
-            }, { merge: true });
-            toast('💳 Kart yadda saxlanıldı (yalnız son 4 rəqəm)');
-        }catch(e){ toast('Xəta: ' + e.message); return; }
-    }
-
-    // Həssas sahələri dərhal formadan və yaddaşdan təmizləyirik
-    document.getElementById('cardNumber').value = '';
-    document.getElementById('cardPreview').innerText = '**** **** **** ' + last4;
-
-    closeModal('cardModal');
-}
 function getLocation(){
 if(navigator.geolocation){
 navigator.geolocation.getCurrentPosition((position)=>{
