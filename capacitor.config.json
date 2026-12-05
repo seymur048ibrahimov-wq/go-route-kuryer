@@ -1,0 +1,9 @@
+{
+  "appId": "com.goroute.kuryer",
+  "appName": "GO ROUTE Partner",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#000000"
+  }
+}

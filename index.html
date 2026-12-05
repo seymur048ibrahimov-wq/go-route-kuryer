@@ -1648,8 +1648,8 @@ setTimeout(function(){
         <input id="loginEmail" type="email" placeholder="Email">
         <input id="loginPass" type="password" placeholder="Şifrə">
         <div class="premiumBtn" onclick="performLogin()">GİRİŞ ET</div>
-        <div style="display:flex;align-items:center;gap:8px;margin:14px 0 8px;color:rgba(255,255,255,0.4);font-size:12px;"><div style="flex:1;height:1px;background:rgba(255,255,255,0.15);"></div>və ya<div style="flex:1;height:1px;background:rgba(255,255,255,0.15);"></div></div>
-        <div onclick="socialSignIn('google')" style="cursor:pointer;background:#fff;color:#222;border-radius:14px;padding:13px;font-weight:bold;font-size:14px;margin-bottom:8px;">🇬 Google ilə davam et</div>
+        <div class="social-signin" style="display:flex;align-items:center;gap:8px;margin:14px 0 8px;color:rgba(255,255,255,0.4);font-size:12px;"><div style="flex:1;height:1px;background:rgba(255,255,255,0.15);"></div>və ya<div style="flex:1;height:1px;background:rgba(255,255,255,0.15);"></div></div>
+        <div class="social-signin" onclick="socialSignIn('google')" style="cursor:pointer;background:#fff;color:#222;border-radius:14px;padding:13px;font-weight:bold;font-size:14px;margin-bottom:8px;">🇬 Google ilə davam et</div>
         <div class="apple-signin-btn" onclick="socialSignIn('apple')" style="display:none;cursor:pointer;background:#000;color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:14px;padding:13px;font-weight:bold;font-size:14px;">  Apple ilə davam et</div>
         <div style="margin-top:10px; cursor:pointer; color:#f3e2ab; font-size:12px;" onclick="resetPassword()">Şifrəni unutdum?</div>
         <div class="close" onclick="closeLogin()">Bağla</div>
@@ -1670,8 +1670,8 @@ setTimeout(function(){
             <span>18 yaşdan yuxarıyam və <a href="privacy-policy.html" target="_blank" style="color:#4fc3ff;">Gizlilik siyasəti</a> ilə razıyam.</span>
         </label>
         <div class="premiumBtn" onclick="performRegister()">QEYDİYYATDAN KEÇ</div>
-        <div style="display:flex;align-items:center;gap:8px;margin:14px 0 8px;color:rgba(255,255,255,0.4);font-size:12px;"><div style="flex:1;height:1px;background:rgba(255,255,255,0.15);"></div>və ya<div style="flex:1;height:1px;background:rgba(255,255,255,0.15);"></div></div>
-        <div onclick="socialSignIn('google')" style="cursor:pointer;background:#fff;color:#222;border-radius:14px;padding:13px;font-weight:bold;font-size:14px;margin-bottom:8px;">🇬 Google ilə davam et</div>
+        <div class="social-signin" style="display:flex;align-items:center;gap:8px;margin:14px 0 8px;color:rgba(255,255,255,0.4);font-size:12px;"><div style="flex:1;height:1px;background:rgba(255,255,255,0.15);"></div>və ya<div style="flex:1;height:1px;background:rgba(255,255,255,0.15);"></div></div>
+        <div class="social-signin" onclick="socialSignIn('google')" style="cursor:pointer;background:#fff;color:#222;border-radius:14px;padding:13px;font-weight:bold;font-size:14px;margin-bottom:8px;">🇬 Google ilə davam et</div>
         <div class="apple-signin-btn" onclick="socialSignIn('apple')" style="display:none;cursor:pointer;background:#000;color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:14px;padding:13px;font-weight:bold;font-size:14px;">  Apple ilə davam et</div>
         <div style="margin-top:10px; cursor:pointer; color:#f3e2ab; font-size:12px;" onclick="closeRegister();openLogin();">Hesabım var — Giriş</div>
         <div class="close" onclick="closeRegister()">Bağla</div>
@@ -4355,5 +4355,18 @@ let info=document.getElementById('gpsInfo'); info.classList.add('active'); setTi
    
 <audio id="notifSound" src="bildiris-sesi.mp3" preload="auto"></audio>
 <audio id="orderSound" src="sifaris-sesi.mp3" preload="auto"></audio>
+<script>
+/* iOS (App Store) qabığında Google ilə giriş işləmir (WKWebView popup-u bloklayır) və Apple 4.8 qaydasına görə
+   Apple ilə giriş olmadan rədd edilə bilər. Ona görə yalnız iOS tətbiqində gizlədilir; Android və veb dəyişmir. */
+(function(){
+  var ua = navigator.userAgent || "";
+  var iosShell = !!window.Capacitor || (/(iPhone|iPad|iPod)/.test(ua) && !/Safari/.test(ua));
+  if (!iosShell) return;
+  document.documentElement.classList.add("ios-app");
+  var st = document.createElement("style");
+  st.textContent = ".ios-app .social-signin{display:none !important;}";
+  document.head.appendChild(st);
+})();
+</script>
 </body>
 </html>
