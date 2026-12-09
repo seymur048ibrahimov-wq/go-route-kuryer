@@ -1782,6 +1782,8 @@ GPS AKTİV
 <div class="btn" onclick="openModal('privacyModal')"><span class="btn-icon">🔐</span><span class="btn-label">Gizlilik siyasəti</span><span class="btn-chevron">›</span></div>
 <div class="btn" onclick="openModal('termsModal')"><span class="btn-icon">📄</span><span class="btn-label">İstifadə şərtləri</span><span class="btn-chevron">›</span></div>
 <div class="btn" onclick="openModal('themeModal')"><span class="btn-icon">🎨</span><span class="btn-label">Tema</span><span class="btn-chevron">›</span></div>
+<div class="btn" onclick="openCourierPinPicker()"><span class="btn-icon">📌</span><span class="btn-label">Məkanım (iynə ilə seç)</span><span class="btn-chevron">›</span></div>
+
 <div class="btn" onclick="openModal('aboutModal')"><span class="btn-icon">ℹ️</span><span class="btn-label">Tətbiq haqqında</span><span class="btn-chevron">›</span></div>
 
 <div class="btn" onclick="logout()" style="border: 1px solid #ff4444; color: #ff4444;">
@@ -2330,6 +2332,7 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
             if(document.getElementById('accountHeroName')) document.getElementById('accountHeroName').innerText = fullName || 'GO ROUTE Kuryeri';
             if(document.getElementById('accountHeroEmail')) document.getElementById('accountHeroEmail').innerText = window.auth.currentUser.email || '---';
             if(window.applyCourierPhoto) window.applyCourierPhoto(data.photoURL || '');
+            if (isFinite(data.baseLat) && isFinite(data.baseLng)) { try { localStorage.setItem('courierBase', JSON.stringify({ lat: data.baseLat, lng: data.baseLng, text: data.baseAddress || '' })); } catch(e){} }
             window.profileComplete = !!(data.name && data.surname && data.phone);
             // Profil tamamlanıbsa localStorage-a da yazırıq - beləliklə, gələcək girişlərdə
             // Firestore oxuması gecikər/uğursuz olarsa belə (zəif internet və s.), kuryerdən
@@ -2389,15 +2392,43 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
      Boş qalsa, Firebase-in standart açarı işlədilir və push yenə işləyir. */
   const VAPID_KEY = "";
 
+  /* Bir dəfə aktiv olduqda DAİMİ aktiv qalır: icazə yadda saxlanılır, hər açılışda/girişdə, tətbiqə qayıdanda
+     və hər bir neçə saatdan bir token avtomatik yenilənir. İlk dəfə icazə özü soruşulur (lazım olsa ilk toxunuşda). */
+  let __pushBusy = false;
+  window.__armPushPrompt = () => {
+    if (window.__pushPromptArmed) return;
+    window.__pushPromptArmed = true;
+    const fire = () => {
+      document.removeEventListener("pointerup", fire, true);
+      document.removeEventListener("touchend", fire, true);
+      document.removeEventListener("click", fire, true);
+      window.__pushPromptArmed = false;
+      if (Notification.permission === "default") window.enableNotifications && window.enableNotifications();
+    };
+    document.addEventListener("pointerup", fire, true);
+    document.addEventListener("touchend", fire, true);
+    document.addEventListener("click", fire, true);
+  };
+
   window.initPush = async (interactive) => {
     const say = (m) => { if (interactive) { window.setNotifStatus(m); try { toast(m); } catch(e){} } };
+    if (__pushBusy) return;
+    __pushBusy = true;
     try {
       const supported = await isSupported().catch(() => false);
       if (!supported) { console.warn("Bu brauzer/mühit push-u dəstəkləmir."); say("Bu cihaz push bildirişlərini dəstəkləmir."); return; }
       if (!window.auth.currentUser) { say("Əvvəlcə hesaba daxil olun."); return; }
 
       let permission = Notification.permission;
-      if (permission === "default") permission = await Notification.requestPermission();
+      if (permission === "default") {
+        if (interactive) {
+          permission = await Notification.requestPermission();
+        } else {
+          /* İlk giriş: icazəni özümüz soruşuruq; brauzer göstərməsə, ilk toxunuşda yenidən soruşuruq */
+          try { permission = await Notification.requestPermission(); } catch (e) { permission = Notification.permission; }
+          if (permission === "default") { window.__armPushPrompt(); if (typeof window.updateNotifPermBox === 'function') window.updateNotifPermBox(); return; }
+        }
+      }
       if (typeof window.updateNotifPermBox === 'function') window.updateNotifPermBox();
       if (permission !== "granted") {
         console.warn("Bildiriş icazəsi verilmədi.");
@@ -2414,30 +2445,55 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
       const token = await getToken(messaging, tokenOpts);
 
       if (token) {
-        await setDoc(doc(db, "couriers", window.auth.currentUser.uid), { fcmToken: token, fcmTokenUpdatedAt: new Date() }, { merge: true });
+        const uid = window.auth.currentUser.uid;
+        const prev = localStorage.getItem("pushTokenSaved") || "";
+        const prevAt = parseInt(localStorage.getItem("pushTokenSavedAt") || "0", 10);
+        const sameUser = localStorage.getItem("pushTokenUid") === uid;
+        /* Eyni token və təzə qeyddirsə təkrar yazmırıq; yoxsa hər açılışda yenilənir */
+        if (!(prev === token && sameUser && Date.now() - prevAt < 6 * 3600 * 1000)) {
+          await setDoc(doc(db, "couriers", uid), { fcmToken: token, fcmTokenUpdatedAt: new Date(), pushEnabled: true }, { merge: true });
+          localStorage.setItem("pushTokenSaved", token);
+          localStorage.setItem("pushTokenSavedAt", String(Date.now()));
+          localStorage.setItem("pushTokenUid", uid);
+        }
+        localStorage.setItem("pushEnabled", "1");
         console.log("✅ Push token qeydə alındı");
         window.__pushFailed = false;
-        say("🔔 Bildirişlər aktivdir");
+        window.updateNotifPermBox && window.updateNotifPermBox();
+        if (interactive || !window.__pushAnnounced) say("🔔 Bildirişlər aktivdir");
+        window.__pushAnnounced = true;
       } else {
         window.__pushFailed = true; window.updateNotifPermBox && window.updateNotifPermBox();
         say("Bildiriş tokeni alınmadı, bir az sonra yenidən cəhd edin.");
       }
 
-      // Tətbiq açıq olanda (foreground) gələn bildirişlər
-      onMessage(messaging, (payload) => {
-        console.log("📩 Foreground push:", payload);
-        const audio = document.getElementById('notifSound');
-        if (audio) audio.play().catch(() => {});
-        if (typeof toast === 'function') {
-          toast('🔔 ' + (payload.notification?.title || 'Yeni sifariş gəldi!'));
-        }
-      });
+      // Tətbiq açıq olanda (foreground) gələn bildirişlər — yalnız BİR dəfə qoşulur (təkrar-təkrar yox)
+      if (!window.__fgPushBound) {
+        window.__fgPushBound = true;
+        onMessage(messaging, (payload) => {
+          console.log("📩 Foreground push:", payload);
+          const audio = document.getElementById('notifSound');
+          if (audio) audio.play().catch(() => {});
+          if (typeof toast === 'function') {
+            toast('🔔 ' + (payload.notification?.title || 'Yeni sifariş gəldi!'));
+          }
+        });
+      }
     } catch (e) {
       console.error("Push init xətası:", e);
       window.__pushFailed = true; window.updateNotifPermBox && window.updateNotifPermBox();
       say("Bildiriş qoşulmadı: " + ((e && (e.code || e.message)) || 'naməlum xəta'));
-    }
+    } finally { __pushBusy = false; }
   };
+
+  /* Aktiv olan bildirişi canlı saxla: tətbiqə qayıdanda (20 dəq+), internet qayıdanda və hər 6 saatdan bir yenilə */
+  (() => {
+    let last = Date.now();
+    const refresh = () => { if (window.auth && window.auth.currentUser && ("Notification" in window) && Notification.permission === "granted") { last = Date.now(); window.initPush(); } };
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - last > 20 * 60 * 1000) refresh(); });
+    window.addEventListener("online", refresh);
+    setInterval(refresh, 6 * 3600 * 1000);
+  })();
 
   /* Bildiriş düyməsinin nəticəsi qutunun içində yazılır ki, "heç nə olmur" vəziyyəti qalmasın */
   window.setNotifStatus = (m) => {
@@ -2608,6 +2664,7 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
         window.listenCourierBalance();
         window.listenNotifications();
         window.initPush();
+        try { if (window.autoLocateCourier) window.autoLocateCourier(); } catch(e){}
         recordDeviceLogin(user);
         listenBlockStatus(user);
         if (!window.__peakTimer) window.__peakTimer = setInterval(window.checkAndNotifyPeakHours, 600000);
@@ -4351,6 +4408,143 @@ let info=document.getElementById('gpsInfo'); info.classList.add('active'); setTi
 });
 }
 }
+
+/* GPS: əvvəl dəqiq (GPS), alınmasa təqribi (şəbəkə) ilə yenidən cəhd */
+function __getPos(ok, fail){
+  if(!navigator.geolocation){ fail({ code: 2 }); return; }
+  navigator.geolocation.getCurrentPosition(ok, function(err){
+    if(err && err.code === 1){ fail(err); return; }
+    navigator.geolocation.getCurrentPosition(ok, fail, { enableHighAccuracy: false, timeout: 15000, maximumAge: 120000 });
+  }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 });
+}
+
+/* Girişdən dərhal sonra məkanı avtomatik tap: xəritə kuryerin olduğu yerə keçir.
+   (OFFLINE ikən serverə heç nə yazılmır — yalnız öz xəritənizdə görünür.) */
+window.autoLocateCourier = function(){
+  if(window.__courierAutoLoc) return; window.__courierAutoLoc = true;
+  const useBase = () => {
+    try {
+      const b = JSON.parse(localStorage.getItem('courierBase') || 'null');
+      if(b && isFinite(b.lat) && isFinite(b.lng)){ map.setView([b.lat, b.lng], 15); return true; }
+    } catch(e){}
+    return false;
+  };
+  __getPos((pos) => {
+    const lat = pos.coords.latitude, lng = pos.coords.longitude;
+    window.__courierLastPos = { lat: lat, lng: lng, acc: pos.coords.accuracy, t: Date.now() };
+    if(!window.online){
+      try { courierMarker.setLatLng([lat, lng]); } catch(e){}
+      map.setView([lat, lng], 15);
+    }
+    const info = document.getElementById('gpsInfo');
+    if(info){ info.classList.add('active'); setTimeout(() => info.classList.remove('active'), 3000); }
+  }, (err) => {
+    const had = useBase();
+    if(err && err.code === 1) toast('📍 Məkan icazəsi bağlıdır. Telefon ayarlarından GO ROUTE Kuryer üçün məkanı açın' + (had ? '' : ' və ya Hesab → 📌 Məkanım ilə xəritədən seçin') + '.');
+    else if(!had) toast('📍 Məkan tapılmadı. GPS-i yandırın və ya Hesab → 📌 Məkanım ilə xəritədən seçin.');
+  });
+};
+
+/* İynə ilə məkan seçimi (tam ekran): xəritə sürüşdürülür, iynə mərkəzdə qalır.
+   Seçilən nöqtə "Məkanım/baza" kimi saxlanılır və GPS tapılmayanda xəritə oradan açılır. */
+window.openCourierPinPicker = function(){
+  if(document.getElementById('cpPicker')) return;
+  let base = null; try { base = JSON.parse(localStorage.getItem('courierBase') || 'null'); } catch(e){}
+  const lp = window.__courierLastPos;
+  const start = (base && isFinite(base.lat)) ? base : (lp || { lat: 40.4093, lng: 49.8671 });
+  const hasStart = !!((base && isFinite(base.lat)) || lp);
+  const ov = document.createElement('div');
+  ov.id = 'cpPicker';
+  ov.style.cssText = 'position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;background:#0a0a0a;color:#f3e2ab;font-family:inherit;';
+  ov.innerHTML =
+    '<div style="display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 14px 12px;">' +
+      '<button id="cpBack" style="border:1px solid rgba(212,175,55,.5);background:transparent;color:#d4af37;border-radius:12px;padding:10px 14px;font-size:15px;font-weight:700;">⬅ Geri</button>' +
+      '<div style="font-size:16px;font-weight:800;color:#d4af37;">📌 Məkanı iynə ilə seçin</div>' +
+    '</div>' +
+    '<div style="position:relative;flex:1;min-height:0;">' +
+      '<div id="cpMap" style="position:absolute;inset:0;"></div>' +
+      '<div style="position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:5;">' +
+        '<div style="position:absolute;left:-9px;top:-3px;width:18px;height:6px;border-radius:50%;background:rgba(0,0,0,.4);filter:blur(1.5px);"></div>' +
+        '<svg id="cpPin" viewBox="0 0 40 54" width="40" height="54" style="position:absolute;left:-20px;top:-54px;transition:transform .15s ease;transform-origin:50% 100%;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45));">' +
+          '<path d="M20 52 C20 52 4 32 4 19 A16 16 0 0 1 36 19 C36 32 20 52 20 52Z" fill="#d4af37" stroke="#fff" stroke-width="2.5"/>' +
+          '<circle cx="20" cy="19" r="6.5" fill="#0a0a0a"/>' +
+        '</svg>' +
+      '</div>' +
+      '<button id="cpGps" aria-label="Mənim yerim" style="position:absolute;right:14px;bottom:14px;z-index:6;width:48px;height:48px;border-radius:50%;border:none;background:#fff;color:#111;font-size:22px;box-shadow:0 4px 14px rgba(0,0,0,.4);">📍</button>' +
+    '</div>' +
+    '<div style="padding:14px 16px calc(16px + env(safe-area-inset-bottom));background:#111;box-shadow:0 -8px 30px rgba(0,0,0,.4);">' +
+      '<div style="font-size:12px;opacity:.65;">Seçilən məkan</div>' +
+      '<div id="cpAddr" style="font-size:16px;font-weight:700;margin:4px 0 12px;min-height:22px;color:#fff;">Xəritəni sürüşdürün…</div>' +
+      '<button id="cpOk" style="width:100%;padding:15px;border-radius:14px;border:none;background:linear-gradient(135deg,#fff3c4,#d4af37);color:#1a1200;font-size:16px;font-weight:800;">✅ Bu məkanı təsdiq et</button>' +
+    '</div>';
+  document.body.appendChild(ov);
+
+  const pin = ov.querySelector('#cpPin'), addrEl = ov.querySelector('#cpAddr');
+  let gmap = null, geocoder = null, seq = 0, timer = null, cur = null;
+  const lift = () => { pin.style.transform = 'translateY(-10px) scale(1.06)'; };
+  const drop = () => { pin.style.transform = 'none'; };
+  const close = () => { clearTimeout(timer); ov.remove(); gmap = null; };
+
+  async function resolveCenter(){
+    if(!gmap) return;
+    const c = gmap.getCenter(); if(!c) return;
+    const lat = c.lat(), lng = c.lng(), my = ++seq;
+    cur = { lat: lat, lng: lng, text: '' };
+    addrEl.textContent = 'Ünvan axtarılır…';
+    let text = '';
+    try {
+      const r = await geocoder.geocode({ location: { lat: lat, lng: lng }, language: 'az' });
+      const g = r && r.results && r.results[0];
+      if(g) text = String(g.formatted_address || '').replace(/,\s*(Azərbaycan|Azerbaijan)\s*$/i, '');
+    } catch(e){ console.warn('Ünvan tapılmadı:', e && (e.code || e.message)); }
+    if(my !== seq) return;
+    cur.text = text;
+    addrEl.textContent = text || (lat.toFixed(5) + ', ' + lng.toFixed(5));
+  }
+  const scheduleResolve = () => { clearTimeout(timer); timer = setTimeout(resolveCenter, 350); };
+
+  ov.querySelector('#cpBack').onclick = close;
+  ov.querySelector('#cpGps').onclick = () => {
+    toast('📍 Məkan tapılır...');
+    __getPos((p) => { if(gmap){ gmap.setCenter({ lat: p.coords.latitude, lng: p.coords.longitude }); gmap.setZoom(18); } },
+             () => toast('❌ Məkan tapılmadı. Xəritəni əllə sürüşdürüb iynəni yerləşdirin'));
+  };
+  ov.querySelector('#cpOk').onclick = async () => {
+    if(!cur) await resolveCenter();
+    if(!cur) return;
+    const lat = cur.lat, lng = cur.lng, text = cur.text || (lat.toFixed(5) + ', ' + lng.toFixed(5));
+    try { localStorage.setItem('courierBase', JSON.stringify({ lat: lat, lng: lng, text: text })); } catch(e){}
+    close();
+    try { map.setView([lat, lng], 15); } catch(e){}
+    try {
+      if(window.auth && window.auth.currentUser){
+        await window.setDoc(window.doc(window.db, 'couriers', window.auth.currentUser.uid),
+          { baseLat: lat, baseLng: lng, baseAddress: text, baseUpdatedAt: new Date() }, { merge: true });
+      }
+      toast('📍 Məkanınız iynə ilə yadda saxlanıldı');
+    } catch(e){ toast('Məkan telefonda saxlandı, serverə yazılmadı: ' + (e.code || e.message)); }
+  };
+
+  (window.__gmWhenReady || ((fn) => fn()))(async () => {
+    try {
+      const { Map } = await google.maps.importLibrary('maps');
+      const { Geocoder } = await google.maps.importLibrary('geocoding');
+      geocoder = new Geocoder();
+      gmap = new Map(ov.querySelector('#cpMap'), {
+        center: { lat: start.lat, lng: start.lng }, zoom: hasStart ? 17 : 14,
+        disableDefaultUI: true, zoomControl: true, gestureHandling: 'greedy', clickableIcons: false
+      });
+      gmap.addListener('dragstart', lift);
+      gmap.addListener('idle', () => { drop(); scheduleResolve(); });
+      if(!hasStart){
+        __getPos((p) => { if(gmap){ gmap.setCenter({ lat: p.coords.latitude, lng: p.coords.longitude }); gmap.setZoom(17); } }, () => {});
+      }
+    } catch(e){
+      console.error('İynə xəritəsi açılmadı:', e);
+      addrEl.textContent = 'Xəritə yüklənmədi. İnterneti yoxlayıb yenidən açın.';
+    }
+  });
+};
 </script>
    
 <audio id="notifSound" src="bildiris-sesi.mp3" preload="auto"></audio>
