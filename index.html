@@ -2489,13 +2489,11 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
       // Tətbiq açıq olanda (foreground) gələn bildirişlər — yalnız BİR dəfə qoşulur (təkrar-təkrar yox)
       if (!window.__fgPushBound) {
         window.__fgPushBound = true;
-        onMessage(messaging, (payload) => {
-          console.log("📩 Foreground push:", payload);
+        navigator.serviceWorker.addEventListener("message", (e) => {
+          if (!e.data || e.data.type !== "goroute-push") return;
           const audio = document.getElementById('notifSound');
           if (audio) audio.play().catch(() => {});
-          if (typeof toast === 'function') {
-            toast('🔔 ' + (payload.notification?.title || 'Yeni sifariş gəldi!'));
-          }
+          if (typeof toast === 'function') toast('🔔 ' + (e.data.title || 'Yeni sifariş gəldi!'));
         });
       }
     } catch (e) {
