@@ -2446,16 +2446,8 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
 
       if (token) {
         const uid = window.auth.currentUser.uid;
-        const prev = localStorage.getItem("pushTokenSaved") || "";
-        const prevAt = parseInt(localStorage.getItem("pushTokenSavedAt") || "0", 10);
-        const sameUser = localStorage.getItem("pushTokenUid") === uid;
-        /* Eyni token və təzə qeyddirsə təkrar yazmırıq; yoxsa hər açılışda yenilənir */
-        if (!(prev === token && sameUser && Date.now() - prevAt < 6 * 3600 * 1000)) {
-          await setDoc(doc(db, "couriers", uid), { fcmToken: token, fcmTokenUpdatedAt: new Date(), pushEnabled: true }, { merge: true });
-          localStorage.setItem("pushTokenSaved", token);
-          localStorage.setItem("pushTokenSavedAt", String(Date.now()));
-          localStorage.setItem("pushTokenUid", uid);
-        }
+        /* Hər dəfə yazırıq: server etibarsız tokeni silə bilər, keş onu geri yazmağa mane olurdu */
+        await setDoc(doc(db, "couriers", uid), { fcmToken: token, fcmTokenUpdatedAt: new Date(), pushEnabled: true }, { merge: true });
         localStorage.setItem("pushEnabled", "1");
         console.log("✅ Push token qeydə alındı");
         window.__pushFailed = false;
