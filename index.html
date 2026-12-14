@@ -1207,12 +1207,22 @@ justify-content:center;
 font-size:26px;
 cursor:pointer;
 z-index:5;
+-webkit-tap-highlight-color:transparent;
 
 box-shadow:
 0 0 20px rgba(10,132,255,0.7);
 
 animation:gpsPulse 1.5s infinite;
 }
+
+.waze-pill{
+display:none;align-items:center;gap:8px;align-self:flex-start;margin-top:10px;
+padding:6px 14px 6px 8px;border-radius:999px;cursor:pointer;
+background:linear-gradient(145deg,#33ccff,#0a84ff);color:#fff;font-weight:800;font-size:13px;letter-spacing:.3px;
+box-shadow:0 0 14px rgba(10,132,255,0.55);-webkit-tap-highlight-color:transparent;
+}
+.waze-pill svg{width:26px;height:26px;}
+.waze-pill:active,#wazeMapBtn:active{transform:scale(.93);}
 
 @keyframes gpsPulse{
 
@@ -1762,8 +1772,8 @@ setTimeout(function(){
 <div id="map"></div>
 <div class="map-vignette"></div>
 
-<div id="wazeMapBtn" onclick="openWazeNav()" style="display:none;">
-🧭
+<div id="wazeMapBtn" onclick="openWazeNav()" style="display:none;" role="button" aria-label="Waze ilə aç">
+<svg viewBox="0 0 64 64" width="34" height="34" aria-hidden="true"><path d="M32 8C18.7 8 9 17.6 9 29.5c0 4.2 1.2 8 3.4 11.2-.3 2.6-1.5 5.6-3.4 8.1 3.9.3 7.4-.9 10-2.9 3.5 1.9 7.6 3 12.9 3 13.8 0 23.1-9.2 23.1-19.4C55 17.6 45.3 8 32 8z" fill="#fff"/><path d="M32 12c-11 0-19 7.700-19 17.500 0 3.700 1.200 6.900 3.300 9.500l-1.600 4.800 5.300-1.800c3.100 2 7 3.100 12 3.100 11.100 0 19-7.200 19-16.300C50 19.600 42.600 12 32 12z" fill="#33ccff" stroke="#0a84ff" stroke-width="1.500"/><circle cx="25.500" cy="27" r="2.600" fill="#1a1a2e"/><circle cx="38.500" cy="27" r="2.600" fill="#1a1a2e"/><path d="M24.500 34c2 3 5 4.500 7.500 4.500S37.500 37 39.500 34" fill="none" stroke="#1a1a2e" stroke-width="2.400" stroke-linecap="round"/></svg>
 </div>
 
 <div id="gpsInfo">
@@ -1874,6 +1884,7 @@ GPS AKTİV
                     <div id="restaurantName" class="ol-card-title">---</div>
                     <div id="restaurantAddress" class="ol-card-sub">---</div>
                     <div id="restaurantPhone" class="ol-card-phone" onclick="callRestaurant()">📞 ---</div>
+                    <div id="wazeCardBtn" class="waze-pill" onclick="openWazeNav()" role="button"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><path d="M32 8C18.7 8 9 17.6 9 29.5c0 4.2 1.2 8 3.4 11.2-.3 2.6-1.5 5.6-3.4 8.1 3.9.3 7.4-.9 10-2.9 3.5 1.9 7.6 3 12.9 3 13.8 0 23.1-9.2 23.1-19.4C55 17.6 45.3 8 32 8z" fill="#fff"/><path d="M32 12c-11 0-19 7.700-19 17.500 0 3.700 1.200 6.900 3.300 9.500l-1.600 4.800 5.300-1.800c3.100 2 7 3.100 12 3.100 11.100 0 19-7.200 19-16.300C50 19.600 42.600 12 32 12z" fill="#33ccff" stroke="#0a84ff" stroke-width="1.500"/><circle cx="25.500" cy="27" r="2.600" fill="#1a1a2e"/><circle cx="38.500" cy="27" r="2.600" fill="#1a1a2e"/><path d="M24.500 34c2 3 5 4.500 7.500 4.500S37.500 37 39.500 34" fill="none" stroke="#1a1a2e" stroke-width="2.400" stroke-linecap="round"/></svg><span>Waze ilə get</span></div>
                 </div>
             </div>
 
@@ -2882,7 +2893,9 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
                 document.getElementById('rejectBtn').style.display = 'block';
                 document.getElementById('collectBtnBox').style.display = 'none';
                 document.getElementById('deliverBtnBox').style.display = 'none';
+                /* Yeni sifariş gələndə Waze ikonu açılır — restorana yönləndirir */
                 if (typeof window.hideWazeBtn === 'function') window.hideWazeBtn();
+                showWazeBtn(orderData.restaurantLat, orderData.restaurantLng);
                 showOrderTab('active');
                 openModal('ordersModal');
                 playSoundLoop();
@@ -3479,25 +3492,33 @@ function showWazeBtn(lat, lng) {
     window.wazeTarget = { lat, lng };
     const box = document.getElementById('wazeMapBtn');
     if (box) box.style.display = 'flex';
+    const pill = document.getElementById('wazeCardBtn');
+    if (pill) pill.style.display = 'inline-flex';
 }
 
 function hideWazeBtn() {
     window.wazeTarget = null;
     const box = document.getElementById('wazeMapBtn');
     if (box) box.style.display = 'none';
+    const pill = document.getElementById('wazeCardBtn');
+    if (pill) pill.style.display = 'none';
 }
 
+/* Waze ikonu HƏMİŞƏ Waze-ə keçir (naviqasiya seçimindən asılı deyil).
+   Əvvəl Waze tətbiqini (waze://) açmağa çalışır, açılmasa Waze-in veb linkinə keçir. */
 function openWazeNav() {
     const t = window.wazeTarget;
     if (!t) return;
-    const provider = window.navProvider || 'google';
-    if(provider === 'yandex') {
-        window.open(`https://yandex.com/maps/?rtext=~${t.lat},${t.lng}&rtt=auto`, '_blank');
-    } else if(provider === 'google') {
-        window.open(`https://www.google.com/maps/dir/?api=1&destination=${t.lat},${t.lng}&travelmode=driving&dir_action=navigate`, '_blank');
-    } else {
-        window.open(`https://www.waze.com/ul?ll=${t.lat},${t.lng}&navigate=yes`, '_blank');
-    }
+    const web = `https://www.waze.com/ul?ll=${t.lat},${t.lng}&navigate=yes&zoom=17`;
+    const app = `waze://?ll=${t.lat},${t.lng}&navigate=yes`;
+    let left = false;
+    const onHide = () => { if (document.hidden) left = true; };
+    document.addEventListener('visibilitychange', onHide);
+    setTimeout(() => {
+        document.removeEventListener('visibilitychange', onHide);
+        if (!left) { window.location.href = web; }
+    }, 1200);
+    try { window.location.href = app; } catch (e) { window.location.href = web; }
 }
 
 let watchId = null;
