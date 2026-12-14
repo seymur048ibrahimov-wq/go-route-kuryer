@@ -2220,8 +2220,8 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
-  import { getFirestore, collection, query, where, onSnapshot, doc, updateDoc, getDoc, setDoc, addDoc, deleteDoc, increment, limit, orderBy, runTransaction } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
-  import { getAuth, GoogleAuthProvider, OAuthProvider, signInWithPopup, reauthenticateWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, onAuthStateChanged, signOut, deleteUser, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js";
+  import { getFirestore, collection, query, where, onSnapshot, doc, updateDoc, getDoc, setDoc, addDoc, deleteDoc, increment, limit, orderBy, runTransaction, arrayUnion } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
+  import { getAuth, initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, GoogleAuthProvider, OAuthProvider, signInWithPopup, reauthenticateWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, onAuthStateChanged, signOut, deleteUser, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js";
   import { getMessaging, getToken, onMessage, isSupported } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-messaging.js";
 
   const firebaseConfig = {
@@ -2237,7 +2237,11 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
   /* Ayrı ad: eyni telefonda müştəri və kuryer tətbiqi bir-birinin girişini pozmasın */
   const app = initializeApp(firebaseConfig, "goroute-kuryer");
   const db = getFirestore(app);
-  const auth = getAuth(app);
+  /* Giriş yaddaşı: əvvəl IndexedDB, olmasa localStorage — bir dəfə girəndən sonra çıxış etməyənə qədər açıq qalır */
+  let auth;
+  try { auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] }); }
+  catch (e) { auth = getAuth(app); }
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){}); } catch (e) {}
   
   window.db = db;
   window.auth = auth;
@@ -2485,7 +2489,11 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
       if (token) {
         const uid = window.auth.currentUser.uid;
         /* Hər dəfə yazırıq: server etibarsız tokeni silə bilər, keş onu geri yazmağa mane olurdu */
-        await setDoc(doc(db, "couriers", uid), { fcmToken: token, fcmTokenUpdatedAt: new Date(), pushEnabled: true }, { merge: true });
+        await setDoc(doc(db, "couriers", uid), { fcmToken: token, fcmTokens: arrayUnion(token), fcmTokenUpdatedAt: new Date(), pushEnabled: true }, { merge: true });
+        try {
+          const fn = await import("https://www.gstatic.com/firebasejs/12.15.0/firebase-functions.js");
+          await fn.httpsCallable(fn.getFunctions(app, "europe-west1"), "registerPush")({ token, role: "courier" });
+        } catch (e) { console.warn("Cihaz qeydiyyatı alınmadı:", e); }
         localStorage.setItem("pushEnabled", "1");
         console.log("✅ Push token qeydə alındı");
         window.__pushFailed = false;
@@ -2668,6 +2676,7 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
     if (user) {
         // Yeni qeydiyyat gedir: kuryer sənədi yaradılana qədər gözlə (performRegister sonda səhifəni yeniləyir)
         if (window.__registering) return;
+        try { localStorage.setItem('grLoggedIn', '1'); } catch(e){}
         // Bu hesab kuryer hesabı olmalıdır (kuryer hesabını admin yaradır)
         try {
             const cs = await getDoc(doc(db, "couriers", user.uid));
@@ -2697,8 +2706,20 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
         listenBlockStatus(user);
         if (!window.__peakTimer) window.__peakTimer = setInterval(window.checkAndNotifyPeakHours, 600000);
     } else {
-        document.getElementById('splash').style.display = 'none';
-        document.getElementById('auth').style.display = 'flex';
+        var __hadLogin = false; try { __hadLogin = localStorage.getItem('grLoggedIn') === '1'; } catch(e){}
+        if (__hadLogin && !window.__authGraceDone) {
+            /* Əvvəl daxil olmuşdusa, giriş ekranını göstərməzdən əvvəl saxlanmış sessiyanın bərpasını gözlə */
+            window.__authGraceDone = true;
+            setTimeout(function(){
+                if (!auth.currentUser) {
+                    document.getElementById('splash').style.display = 'none';
+                    document.getElementById('auth').style.display = 'flex';
+                }
+            }, 3500);
+        } else {
+            document.getElementById('splash').style.display = 'none';
+            document.getElementById('auth').style.display = 'flex';
+        }
     }
   });
 
@@ -3844,7 +3865,7 @@ async function performLogin(){
 
 async function logout() {
     if (confirm("Hesabdan çıxmaq istədiyinizə əminsiniz?")) {
-        try { await window.signOut(window.auth); location.reload(); } catch (e) { toast("Çıxış zamanı xəta baş verdi: " + e.message); }
+        try { try{localStorage.removeItem("grLoggedIn");}catch(_){} await window.signOut(window.auth); location.reload(); } catch (e) { toast("Çıxış zamanı xəta baş verdi: " + e.message); }
     }
 }
 
