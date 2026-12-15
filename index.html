@@ -2672,18 +2672,25 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
     });
   }
 
-  /* Admin paneldən "Hamını aktiv et" basılanda kuryer sənədində status "online" olur.
-     Tətbiq açıqdırsa və kuryer hələ OFFLINE-dırsa, avtomatik ONLINE-a keçir (yer izləməsi də başlayır). */
+  /* Admin paneldən "Hamını aktiv et / offline et" basılanda kuryer sənədində status dəyişir.
+     Server həqiqət mənbəyidir: tətbiq açılanda və ya açıq ikən UI sənədin statusuna uyğunlaşır.
+     Kuryer özü də istənilən vaxt slayderlə offline/online edə bilər (öz seçimi sənədə yazılır). */
+  window.__syncOnline = function(wantOnline){
+    if (window.__syncLock) return;
+    if (!!window.online === wantOnline) return;
+    window.__syncLock = true;
+    Promise.resolve(window.courierDataPromise).catch(function(){}).then(function(){
+      if (!!window.online !== wantOnline && (!wantOnline || window.profileComplete)) { try { toggleStatus(); } catch(e){ console.warn(e); } }
+    }).then(function(){ setTimeout(function(){ window.__syncLock = false; }, 2500); });
+  };
   window.listenRemoteOnline = function(user){
     try { if (window.__unsubRemoteOnline) window.__unsubRemoteOnline(); } catch(e){}
-    var first = true;
     window.__unsubRemoteOnline = onSnapshot(doc(db, "couriers", user.uid), function(snap){
-      if (first) { first = false; return; }   // açılışda bərpanı resumeOnlineIfNeeded edir
-      if (!snap.exists() || snap.metadata.hasPendingWrites) return;
+      if (!snap.exists() || snap.metadata.hasPendingWrites || snap.metadata.fromCache) return;
       var d = snap.data() || {};
-      if (d.status === 'online' && d.isAvailable !== false && d.isBlocked !== true && !window.online && window.profileComplete) {
-        try { toggleStatus(); } catch(e){ console.warn(e); }
-      }
+      var sinceLocal = Date.now() - (window.__lastLocalToggle || 0);
+      if (d.status === 'online' && d.isAvailable !== false && d.isBlocked !== true) window.__syncOnline(true);
+      else if (d.status === 'offline' && sinceLocal > 6000) window.__syncOnline(false);
     }, function(err){ console.warn('Uzaqdan online dinləmə xətası:', err && err.code); });
   };
 
@@ -3959,6 +3966,7 @@ if(!online){
 }
 online=!online;
 window.online = online; 
+window.__lastLocalToggle = Date.now();
 let s=document.getElementById('slider');
 let panel=document.getElementById('onlinePanel');
 let status=document.getElementById('statusText');
@@ -3999,7 +4007,14 @@ window.resumeOnlineIfNeeded = function(){
     let wasOnline = false;
     try { wasOnline = localStorage.getItem('gorouteWasOnline') === '1'; } catch(e){}
     if (wasOnline && !online && window.profileComplete) {
-        toggleStatus();
+        /* Admin kuryeri offline edibsə (tətbiq bağlı ikən), köhnə yerli yaddaşa görə yenidən ONLINE etmə —
+           əvvəl serverdəki statusa bax. Əsas sinxronu listenRemoteOnline də edir. */
+        try {
+            window.getDoc(window.doc(window.db, "couriers", window.auth.currentUser.uid)).then(function(sn){
+                var d = sn.exists() ? sn.data() : {};
+                if (d.status === 'online' && d.isAvailable !== false) window.__syncOnline(true);
+            }).catch(function(){ window.__syncOnline(true); });
+        } catch(e){ window.__syncOnline(true); }
     }
 };
 
