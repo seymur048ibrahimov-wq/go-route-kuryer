@@ -104,7 +104,16 @@ if (step === 'patch') {
   if (fs.existsSync(vgp)) {
     let vg = read(vgp);
     vg = vg.replace(/minSdkVersion\s*=\s*\d+/, 'minSdkVersion = 24');
+    // Google Play 2026: hədəf API səviyyəsi ən azı 36 olmalıdır
+    vg = vg.replace(/compileSdkVersion\s*=\s*\d+/, 'compileSdkVersion = 36').replace(/targetSdkVersion\s*=\s*\d+/, 'targetSdkVersion = 36');
     write(vgp, vg);
+  }
+  // API 36 üçün AGP 8.9.1+ lazımdır (Gradle 8.11.1 ilə uyğundur)
+  const rbp = path.join(path.dirname(app), 'build.gradle');
+  if (fs.existsSync(rbp)) {
+    let rb = read(rbp);
+    rb = rb.replace(/com\.android\.tools\.build:gradle:[0-9.]+/, 'com.android.tools.build:gradle:8.9.1');
+    write(rbp, rb);
   }
 
   // 5) google-services.json mütləq lazımdır (Firebase → Android tətbiqi com.goroute.kuryer)
