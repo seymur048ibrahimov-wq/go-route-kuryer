@@ -99,6 +99,14 @@ if (step === 'patch') {
   g = g.replace(/versionCode \d+/, 'versionCode ' + vc).replace(/versionName "[^"]*"/, 'versionName "' + vn + '"');
   write(gp, g);
 
+  // minSdk 24: Play-in avtomatik qoruması (Protect with Play) SDK 24+ tələb edir
+  const vgp = path.join(path.dirname(app), 'variables.gradle');
+  if (fs.existsSync(vgp)) {
+    let vg = read(vgp);
+    vg = vg.replace(/minSdkVersion\s*=\s*\d+/, 'minSdkVersion = 24');
+    write(vgp, vg);
+  }
+
   // 5) google-services.json mütləq lazımdır (Firebase → Android tətbiqi com.goroute.kuryer)
   const gs = path.join(app, 'google-services.json');
   if (process.env.GOOGLE_SERVICES_JSON) { write(gs, process.env.GOOGLE_SERVICES_JSON); }
