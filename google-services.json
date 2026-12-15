@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "568740538737",
+    "project_id": "bkaugo",
+    "storage_bucket": "bkaugo.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:568740538737:android:1ad626ce2417d326a1aed0",
+        "android_client_info": {
+          "package_name": "com.goroute.kuryer"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "568740538737-moubrrhvs7q11n9k5brue4ed4u9am31p.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCHykcioA7_IgVMYPFAgotPa5P2dh7vJiw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "568740538737-moubrrhvs7q11n9k5brue4ed4u9am31p.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
