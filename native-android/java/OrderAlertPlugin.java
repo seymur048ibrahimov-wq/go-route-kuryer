@@ -5,10 +5,21 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
+import android.os.CancellationSignal;
 import android.os.PowerManager;
 import android.provider.Settings;
 
 import androidx.core.app.NotificationManagerCompat;
+import androidx.core.content.ContextCompat;
+import androidx.credentials.Credential;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.CustomCredential;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.exceptions.GetCredentialException;
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -72,9 +83,56 @@ public class OrderAlertPlugin extends Plugin {
         call.resolve(r);
     }
 
+    /** Google ilə giriş (Android Credential Manager). Nəticə: { idToken, email, name }. JS bunu Firebase-ə verir. */
+    @PluginMethod
+    public void googleSignIn(final PluginCall call) {
+        final String serverClientId = call.getString("serverClientId");
+        if (serverClientId == null || serverClientId.isEmpty()) { call.reject("serverClientId yoxdur"); return; }
+        try {
+            GetGoogleIdOption opt = new GetGoogleIdOption.Builder()
+                    .setFilterByAuthorizedAccounts(false)
+                    .setServerClientId(serverClientId)
+                    .setAutoSelectEnabled(false)
+                    .build();
+            GetCredentialRequest req = new GetCredentialRequest.Builder().addCredentialOption(opt).build();
+            CredentialManager cm = CredentialManager.create(getActivity());
+            cm.getCredentialAsync(getActivity(), req, new CancellationSignal(),
+                    ContextCompat.getMainExecutor(getContext()),
+                    new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                        @Override
+                        public void onResult(GetCredentialResponse res) {
+                            try {
+                                Credential c = res.getCredential();
+                                if (c instanceof CustomCredential
+                                        && GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(c.getType())) {
+                                    GoogleIdTokenCredential g = GoogleIdTokenCredential.createFrom(((CustomCredential) c).getData());
+                                    JSObject r = new JSObject();
+                                    r.put("idToken", g.getIdToken());
+                                    r.put("email", g.getId());
+                                    r.put("name", g.getDisplayName() == null ? "" : g.getDisplayName());
+                                    call.resolve(r);
+                                } else {
+                                    call.reject("Google məlumatı alınmadı");
+                                }
+                            } catch (Exception e) {
+                                call.reject("Google giriş xətası: " + e.getMessage());
+                            }
+                        }
+
+                        @Override
+                        public void onError(GetCredentialException e) {
+                            call.reject(e.getMessage() == null ? "Giriş ləğv edildi" : e.getMessage(), e.getType());
+                        }
+                    });
+        } catch (Exception e) {
+            call.reject("Google giriş açılmadı: " + e.getMessage());
+        }
+    }
+
     @PluginMethod
     public void getInfo(PluginCall call) {
         JSObject r = new JSObject();
+        r.put("googleSignIn", true);
         r.put("enabled", NotificationManagerCompat.from(getContext()).areNotificationsEnabled());
         boolean ignoring = true;
         if (Build.VERSION.SDK_INT >= 23) {

@@ -78,6 +78,10 @@ if (step === 'patch') {
     g = g.replace("implementation project(':capacitor-cordova-android-plugins')",
       "implementation project(':capacitor-cordova-android-plugins')\n    implementation platform('com.google.firebase:firebase-bom:33.7.0')\n    implementation 'com.google.firebase:firebase-messaging'");
   }
+  if (!g.includes('googleid')) {
+    g = g.replace("implementation project(':capacitor-cordova-android-plugins')",
+      "implementation project(':capacitor-cordova-android-plugins')\n    implementation 'androidx.credentials:credentials:1.3.0'\n    implementation 'androidx.credentials:credentials-play-services-auth:1.3.0'\n    implementation 'com.google.android.libraries.identity.googleid:googleid:1.1.1'");
+  }
   // İmza (Codemagic "android_signing" CM_KEYSTORE_* dəyişənlərini verir). Play-ə yüklənən köhnə tətbiqin
   // yükləmə (upload) açarı ilə imzalanmalıdır.
   if (process.env.CM_KEYSTORE_PATH && !g.includes('signingConfigs')) {

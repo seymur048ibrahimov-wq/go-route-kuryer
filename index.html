@@ -2263,7 +2263,7 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
   import { getFirestore, collection, query, where, onSnapshot, doc, updateDoc, getDoc, setDoc, addDoc, deleteDoc, increment, limit, orderBy, runTransaction, arrayUnion } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
-  import { getAuth, initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserPopupRedirectResolver, GoogleAuthProvider, OAuthProvider, signInWithPopup, reauthenticateWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, onAuthStateChanged, signOut, deleteUser, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js";
+  import { getAuth, initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserPopupRedirectResolver, GoogleAuthProvider, OAuthProvider, signInWithPopup, signInWithCredential, reauthenticateWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, onAuthStateChanged, signOut, deleteUser, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js";
   import { getMessaging, getToken, onMessage, isSupported } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-messaging.js";
 
   const firebaseConfig = {
@@ -2290,6 +2290,7 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
   window.signInWithEmailAndPassword = signInWithEmailAndPassword;
   window.createUserWithEmailAndPassword = createUserWithEmailAndPassword;
   window.signInWithPopup = signInWithPopup;
+  window.signInWithCredential = signInWithCredential;
   window.GoogleAuthProvider = GoogleAuthProvider;
   window.OAuthProvider = OAuthProvider;
   window.sendPasswordResetEmail = sendPasswordResetEmail;
@@ -3821,12 +3822,22 @@ async function performRegister(){
 /* Google / Apple ilə giriş və qeydiyyat. Hesab ilk dəfədirsə kuryer sənədi yaradılır;
    telefon nömrəsi yoxdursa, ilk girişdə "Profilini tamamla" pəncərəsi soruşur. */
 /* Apple düyməsi hazırda gizlidir (class=apple-signin-btn, display:none). Apple Developer + Firebase Apple provayderi qurulandan sonra display:none silin. */
+var GOOGLE_WEB_CLIENT_ID = "568740538737-moubrrhvs7q11n9k5brue4ed4u9am31p.apps.googleusercontent.com";
+/* Android native qabıqda Google girişi (WebView popup-u Google bloklayır) — native plugin idToken verir */
+async function nativeGoogleCredential(){
+    const P = await window.__waitOrderAlert();
+    if(!P) throw { code: "native/no-plugin", message: "Native modul tapılmadı" };
+    const r = await P.googleSignIn({ serverClientId: GOOGLE_WEB_CLIENT_ID });
+    return window.GoogleAuthProvider.credential(r.idToken);
+}
 async function socialSignIn(kind){
     window.__registering = true;
     try {
         const provider = kind === 'apple' ? new window.OAuthProvider('apple.com') : new window.GoogleAuthProvider();
         if(kind === 'apple'){ provider.addScope('email'); provider.addScope('name'); }
-        const cred = await window.signInWithPopup(window.auth, provider);
+        const cred = (kind === 'google' && window.__nativeAndroid)
+            ? await window.signInWithCredential(window.auth, await nativeGoogleCredential())
+            : await window.signInWithPopup(window.auth, provider);
         const ref = window.doc(window.db, "couriers", cred.user.uid);
         const snap = await window.getDoc(ref);
         if(!snap.exists()){
@@ -4003,7 +4014,8 @@ async function confirmDeleteAccount(){
             // Pəncərə birbaşa düymə toxunuşundan açılmalıdır, əks halda brauzer bloklayır
             const isApple = (user.providerData || []).some(p => p.providerId === 'apple.com');
             const provider = isApple ? new window.OAuthProvider('apple.com') : new window.GoogleAuthProvider();
-            await window.reauthenticateWithPopup(user, provider);
+            if(!isApple && window.__nativeAndroid){ await window.reauthenticateWithCredential(user, await nativeGoogleCredential()); }
+            else { await window.reauthenticateWithPopup(user, provider); }
         }
 
         if(!confirm("Son təsdiq: hesabınız və bütün məlumatlarınız həmişəlik silinəcək. Davam edilsin?")) return;
@@ -4723,6 +4735,16 @@ window.openCourierPinPicker = function(){
   var st = document.createElement("style");
   st.textContent = ".ios-app .social-signin{display:none !important;}";
   document.head.appendChild(st);
+  /* Android native: yeni tətbiqdə (plugin googleSignIn dəstəkləyirsə) Google düyməsi göstərilir */
+  if (/GoRouteNative/.test(ua) && /Android/i.test(ua)) {
+    (async function(){
+      try {
+        var P = await window.__waitOrderAlert(); if (!P) return;
+        var info = await P.getInfo();
+        if (info && info.googleSignIn) document.documentElement.classList.remove("ios-app");
+      } catch(e){}
+    })();
+  }
 })();
 </script>
 </body>
