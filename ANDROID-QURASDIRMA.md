@@ -28,7 +28,7 @@ Google Cloud Shell-də `go-route-admin` reposunda: `sh deploy-push.sh`
 
 ## 4) Google Play
 Play Console → GO ROUTE Partner → Closed testing (və ya Production) → **Create new release** → `.aab` faylını yükləyin → Review → Rollout.
-Data safety bölməsində: bildirişlər və yer (yalnız tətbiq açıq olanda) artıq bəyan olunub — dəyişiklik lazım deyil.
+Data safety bölməsində yer (location) və bildirişlərin bəyan olunduğunu yoxlayın.
 
 ## 5) Telefonda yoxlama
 1. Yeni versiyanı Play-dən yeniləyin, açın, e-poçt və şifrə ilə daxil olun (Google ilə giriş native versiyada gizlədilir).
