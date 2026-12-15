@@ -1556,6 +1556,41 @@ body.light-mode .toast{
 }
     </style>
 <script>
+/* Native Android qabığı (GO ROUTE Partner, Capacitor): sifariş səsi bağlı tətbiqdə də çalır.
+   Android WebView-da veb "Notification" API-si yoxdur — onu "icazə verilib" kimi göstəririk,
+   əsl bildiriş/token işini native modul (OrderAlert) görür. */
+(function(){
+  window.__nativeAndroid = /GoRouteNative/.test(navigator.userAgent || "");
+  if (window.__nativeAndroid && !("Notification" in window)) {
+    window.Notification = function(){};
+    window.Notification.permission = "granted";
+    window.Notification.requestPermission = function(){ return Promise.resolve("granted"); };
+  }
+  window.__orderAlert = function(){
+    try { return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.OrderAlert) || null; } catch(e){ return null; }
+  };
+  window.__waitOrderAlert = async function(){
+    for (var i = 0; i < 40; i++) { var p = window.__orderAlert(); if (p) return p; await new Promise(function(r){ setTimeout(r, 150); }); }
+    return null;
+  };
+  /* Bildirişdən "İmtina" basılan sifarişlər: bu kuryerdə yenidən təklif olunmasın */
+  window.__syncRejected = async function(){
+    if (!window.__nativeAndroid) return;
+    try {
+      var P = await window.__waitOrderAlert(); if (!P) return;
+      var r = await P.consumeRejected();
+      (r.ids || []).forEach(function(id){
+        window.skippedOrderIds = window.skippedOrderIds || new Set();
+        window.skippedOrderStamp = window.skippedOrderStamp || {};
+        window.skippedOrderIds.add(id);
+        window.skippedOrderStamp[id] = Date.now();
+      });
+    } catch(e){ console.warn("consumeRejected:", e); }
+  };
+  document.addEventListener("visibilitychange", function(){ if (!document.hidden) window.__syncRejected(); });
+})();
+</script>
+<script>
 /* Girişdən sonra bildiriş icazəsi pəncərəsi. İcazə pəncərəsini brauzer yalnız toxunuşla açır. */
 window.__pushGate = function (enable) {
   if (!("Notification" in window)) return;
@@ -2116,6 +2151,13 @@ GPS AKTİV
 </div>
 
 <div id="notifyModal" class="modal">
+<div id="nativeAlertBox" style="display:none;margin-bottom:14px;padding:14px;border-radius:16px;border:1px solid rgba(212,175,55,0.45);background:linear-gradient(160deg,#1a1508,#0a0a0a);">
+  <div style="font-size:13px;line-height:1.5;color:#f3e2ab !important;">🔔 Sifariş səsi bağlı tətbiqdə və kilidli telefonda da dövrə ilə çalır — qəbul, imtina və ya başqası qəbul edənə qədər.</div>
+  <div class="premiumBtn" style="margin-top:10px;" onclick="(async function(){var P=await window.__waitOrderAlert();if(P){P.test();toast('🔊 Sınaq səsi çalır — bildirişi silin və ya 60 san gözləyin');}})()">🔊 Sifariş səsini yoxla</div>
+  <div class="premiumBtn" style="margin-top:8px;" onclick="(async function(){var P=await window.__waitOrderAlert();if(P)P.openBatterySettings();})()">🔋 Batareya məhdudiyyətini söndür</div>
+  <div class="premiumBtn" style="margin-top:8px;" onclick="(async function(){var P=await window.__waitOrderAlert();if(P)P.openSoundSettings();})()">⚙️ Səs və bildiriş ayarları</div>
+</div>
+<script>if (window.__nativeAndroid) { document.getElementById('nativeAlertBox').style.display = 'block'; }</script>
 <div id="notifPermBox" style="display:none;margin-bottom:14px;padding:14px;border-radius:16px;border:1px solid rgba(212,175,55,0.45);background:linear-gradient(160deg,#1a1508,#0a0a0a);">
   <div style="font-size:13px;line-height:1.5;color:#f3e2ab !important;">Yeni sifariş və admin mesajlarını telefonun bildiriş panelində görmək üçün icazə verin.</div>
   <div class="premiumBtn" style="margin-top:10px;" onclick="window.enableNotifications ? window.enableNotifications() : alert('Tətbiq hələ yüklənir, bir neçə saniyə sonra yenidən basın.')">🔔 Telefon bildirişlərini aç</div>
@@ -2457,11 +2499,42 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
     document.addEventListener("click", fire, true);
   };
 
+  /* Native Android: FCM tokeni OrderAlert modulundan alınır və kuryer sənədinə yazılır.
+     nativeApp:true olan kuryerlərə server sifarişi "data" mesajı ilə göndərir (bağlı tətbiqdə də səs çalır). */
+  window.__initNativePush = async (interactive) => {
+    const say = (m) => { if (interactive) { try { toast(m); } catch(e){} } };
+    if (!window.auth.currentUser) return;
+    const P = await window.__waitOrderAlert();
+    if (!P) { console.warn("OrderAlert modulu tapılmadı"); say("Native modul tapılmadı."); return; }
+    const perm = await P.askNotifications();
+    if (!perm || !perm.enabled) { say("🔕 Bildiriş icazəsi bağlıdır. Telefon Ayarlar → Tətbiqlər → GO ROUTE Partner → Bildirişlər."); return; }
+    const t = await P.getToken();
+    const token = t && t.token;
+    if (!token) { say("Bildiriş tokeni alınmadı."); return; }
+    const uid = window.auth.currentUser.uid;
+    await setDoc(doc(db, "couriers", uid), { fcmToken: token, fcmTokens: arrayUnion(token), nativeApp: true, nativePlatform: "android", fcmTokenUpdatedAt: new Date(), pushEnabled: true }, { merge: true });
+    try {
+      const fn = await import("https://www.gstatic.com/firebasejs/12.15.0/firebase-functions.js");
+      await fn.httpsCallable(fn.getFunctions(app, "europe-west1"), "registerPush")({ token, role: "courier" });
+    } catch (e) { console.warn("Cihaz qeydiyyatı alınmadı:", e); }
+    window.__pushFailed = false;
+    window.__syncRejected();
+    try {
+      const info = await P.getInfo();
+      if (info && info.batteryUnrestricted === false && !localStorage.getItem("goroute_battery_hint")) {
+        localStorage.setItem("goroute_battery_hint", "1");
+        toast("🔋 Sifariş səsi bağlı tətbiqdə də gəlsin deyə Hesab → «Batareya məhdudiyyətini söndür» basın.");
+      }
+    } catch(e){}
+    say("🔔 Sifariş səsi aktivdir");
+  };
+
   window.initPush = async (interactive) => {
     const say = (m) => { if (interactive) { window.setNotifStatus(m); try { toast(m); } catch(e){} } };
     if (__pushBusy) return;
     __pushBusy = true;
     try {
+      if (window.__nativeAndroid) { await window.__initNativePush(!!interactive); return; }
       const supported = await isSupported().catch(() => false);
       if (!supported) { console.warn("Bu brauzer/mühit push-u dəstəkləmir."); say("Bu cihaz push bildirişlərini dəstəkləmir."); return; }
       if (!window.auth.currentUser) { say("Əvvəlcə hesaba daxil olun."); return; }
@@ -4644,7 +4717,7 @@ window.openCourierPinPicker = function(){
    Apple ilə giriş olmadan rədd edilə bilər. Ona görə yalnız iOS tətbiqində gizlədilir; Android və veb dəyişmir. */
 (function(){
   var ua = navigator.userAgent || "";
-  var iosShell = !!window.Capacitor || (/(iPhone|iPad|iPod)/.test(ua) && !/Safari/.test(ua));
+  var iosShell = !!window.Capacitor || /GoRouteNative/.test(ua) || (/(iPhone|iPad|iPod)/.test(ua) && !/Safari/.test(ua));
   if (!iosShell) return;
   document.documentElement.classList.add("ios-app");
   var st = document.createElement("style");
