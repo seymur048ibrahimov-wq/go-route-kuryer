@@ -1475,7 +1475,7 @@ opacity:1;
         80%{ transform:translateX(6px); }
     }
 /* ===== TOAST BİLDİRİŞİ (native alert() əvəzinə) ===== */
-.toast-container{position:absolute;left:0;right:0;bottom:18px;display:flex;flex-direction:column;align-items:center;gap:8px;z-index:99999;pointer-events:none;padding:0 16px;}
+.toast-container{position:fixed;left:0;right:0;bottom:18px;display:flex;flex-direction:column;align-items:center;gap:8px;z-index:99999;pointer-events:none;padding:0 16px;}
 .toast{
   pointer-events:auto;
   max-width:100%;
@@ -1715,6 +1715,8 @@ setTimeout(function(){
 }, 4000);
 </script>
 
+<!-- Toast: .app-dan kənarda olmalıdır, yoxsa giriş pəncərəsinin arxasında qalıb görünmür -->
+<div class="toast-container" id="toastContainer"></div>
 <div id="orderAlert" style="display:none; position:fixed; top:70px; width:100%; text-align:center; z-index:9999; color:red; font-weight:bold; font-size:20px; text-shadow:0 0 5px white;">
     🔔 YENİ SİFARİŞ GƏLİR!
 </div>
@@ -1777,7 +1779,6 @@ setTimeout(function(){
 </div>
 
 <div class="app">
-<div class="toast-container" id="toastContainer"></div>
 
 <div id="appParticles" class="app-particles"></div>
 
