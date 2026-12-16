@@ -4737,8 +4737,8 @@ window.openCourierPinPicker = function(){
   st.textContent = ".ios-app .social-signin{display:none !important;}";
   document.head.appendChild(st);
   /* Android native: Google düyməsi YALNIZ Firebase-də tətbiqin SHA-1/SHA-256 açarları əlavə edildikdən sonra açılmalıdır
-     (əks halda "No credentials available" xətası). Hazır olanda window.__NATIVE_GOOGLE_READY = true edin. */
-  window.__NATIVE_GOOGLE_READY = false;
+     (əks halda "No credentials available" xətası). SHA-1 açarları Firebase-ə əlavə olunub (16.12.2026). */
+  window.__NATIVE_GOOGLE_READY = true;
   if (/GoRouteNative/.test(ua) && /Android/i.test(ua)) {
     (async function(){
       try {
