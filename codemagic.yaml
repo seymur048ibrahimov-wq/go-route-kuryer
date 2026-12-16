@@ -88,10 +88,11 @@ workflows:
           node scripts/android-setup.js patch
       - name: Sinxronlaşdır
         script: npx cap sync android
-      - name: AAB qur
+      - name: AAB və APK qur
         script: |
           cd android
           chmod +x gradlew
-          ./gradlew bundleRelease
+          ./gradlew bundleRelease assembleRelease
     artifacts:
       - android/app/build/outputs/bundle/release/*.aab
+      - android/app/build/outputs/apk/release/*.apk   # telefona birbaşa quraşdırmaq / video çəkmək üçün

@@ -1616,10 +1616,6 @@ body.light-mode .toast{
         localStorage.setItem('grAutostartAsk', '1');
         if (confirm("Telefon tətbiqi bağlı olanda öldürməsin deyə «Avtomatik başlama» (Autostart) ayarını açmaq lazımdır.\n\nİndi açılsın? (GO ROUTE Partner-i yandırın)")) { await P.openAutostartSettings(); }
       }
-      if (info && info.canFullScreen === false && !localStorage.getItem('grFullScreenAsk')) {
-        localStorage.setItem('grFullScreenAsk', '1');
-        if (confirm("Kilidli telefonda sifariş gələndə ekranın özü yanması üçün «Tam ekran bildirişlər» icazəsini verin.\n\nİndi açılsın?")) { await P.openFullScreenSettings(); }
-      }
     } catch(e){ console.warn("oemSetup", e); }
   };
   /* Bildirişdən "İmtina" basılan sifarişlər: bu kuryerdə yenidən təklif olunmasın */

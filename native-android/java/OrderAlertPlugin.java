@@ -195,12 +195,6 @@ public class OrderAlertPlugin extends Plugin {
         JSObject r = new JSObject();
         r.put("googleSignIn", true);
         r.put("manufacturer", Build.MANUFACTURER == null ? "" : Build.MANUFACTURER.toLowerCase());
-        boolean canFull = true;
-        if (Build.VERSION.SDK_INT >= 34) {
-            android.app.NotificationManager nmg = (android.app.NotificationManager) getContext().getSystemService(Context.NOTIFICATION_SERVICE);
-            canFull = nmg != null && nmg.canUseFullScreenIntent();
-        }
-        r.put("canFullScreen", canFull);
         r.put("enabled", NotificationManagerCompat.from(getContext()).areNotificationsEnabled());
         boolean ignoring = true;
         if (Build.VERSION.SDK_INT >= 23) {
@@ -251,18 +245,6 @@ public class OrderAlertPlugin extends Plugin {
                 getContext().startActivity(i);
             } catch (Exception ignored) { }
         }
-        call.resolve();
-    }
-
-    /** Android 14+: "Tam ekran bildirişlər" icazəsi səhifəsi (kilidli telefonda ekranı yandırmaq üçün) */
-    @PluginMethod
-    public void openFullScreenSettings(PluginCall call) {
-        try {
-            Intent i = (Build.VERSION.SDK_INT >= 34)
-                    ? new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + getContext().getPackageName()))
-                    : new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getContext().getPackageName()));
-            getContext().startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        } catch (Exception ignored) { }
         call.resolve();
     }
 

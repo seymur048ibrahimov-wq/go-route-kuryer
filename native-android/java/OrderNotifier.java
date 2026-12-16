@@ -77,13 +77,6 @@ public final class OrderNotifier {
                 .putExtra("orderId", orderId);
         PendingIntent openPi = PendingIntent.getActivity(c, id, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        /* Kilidli telefonda ekranı yandırıb tətbiqi açır (Wolt kimi). Android 14+-da icazə verilməyibsə sadəcə yuxarı bildiriş olur. */
-        Intent full = new Intent(c, MainActivity.class)
-                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                .putExtra("orderId", orderId)
-                .putExtra("fromAlert", true);
-        PendingIntent fullPi = PendingIntent.getActivity(c, id + 1, full, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-
         Intent rej = new Intent(c, RejectReceiver.class)
                 .setAction("com.goroute.kuryer.REJECT_ORDER")
                 .putExtra("orderId", orderId);
@@ -102,7 +95,6 @@ public final class OrderNotifier {
                 .setAutoCancel(true)
                 .setTimeoutAfter(OFFER_MS)
                 .setContentIntent(openPi)
-                .setFullScreenIntent(fullPi, true)
                 .addAction(0, "✅ Aç / Qəbul et", openPi)
                 .addAction(0, "❌ İmtina", rejPi);
         if (Build.VERSION.SDK_INT < 26) {
