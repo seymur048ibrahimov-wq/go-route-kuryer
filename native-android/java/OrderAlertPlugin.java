@@ -208,11 +208,28 @@ public class OrderAlertPlugin extends Plugin {
     /** Batareya optimallaşdırması səhifəsi: GO ROUTE-u "məhdudiyyətsiz" etmək üçün */
     @PluginMethod
     public void openBatterySettings(PluginCall call) {
-        try {
-            Intent i = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            getContext().startActivity(i);
-        } catch (Exception e) {
-            openAppSettings();
+        String pkg = getContext().getPackageName();
+        boolean opened = false;
+        // Xiaomi/Redmi/POCO (MIUI/HyperOS): bu tətbiqin batareya səhifəsi birbaşa açılır (siyahıda axtarmaq lazım deyil)
+        String mf = Build.MANUFACTURER == null ? "" : Build.MANUFACTURER.toLowerCase();
+        if (mf.contains("xiaomi") || mf.contains("redmi") || mf.contains("poco")) {
+            try {
+                Intent i = new Intent().setComponent(new ComponentName("com.miui.powerkeeper", "com.miui.powerkeeper.ui.HiddenAppsConfigActivity"))
+                        .putExtra("package_name", pkg).putExtra("package_label", "GO ROUTE Partner")
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(i);
+                opened = true;
+            } catch (Exception ignored) { }
+        }
+        // Digər telefonlar / tapılmasa: tətbiqin öz məlumat səhifəsi (batareya və icazələr oradadır)
+        if (!opened) {
+            try {
+                Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(i);
+            } catch (Exception e) {
+                openAppSettings();
+            }
         }
         call.resolve();
     }
