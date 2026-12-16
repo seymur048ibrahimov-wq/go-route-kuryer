@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<script>/* Native Android qabığı (Capacitor, Android 15+) səhifəni status panelinin altına qədər çəkir; PWA/TWA-da Chrome bunu özü həll edirdi */
+if(/GoRouteNative/.test(navigator.userAgent||"")&&/Android/i.test(navigator.userAgent||""))document.documentElement.classList.add("native-android");</script>
 <title>GO ROUTE Kuryer</title>
 <meta name="description" content="GO ROUTE Kuryer — GO ROUTE çatdırılma platformasının kuryerləri üçün sifariş qəbulu, naviqasiya və qazanc tətbiqi.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -446,6 +448,7 @@ z-index:900;
 }
 
 .header{display:flex;justify-content:space-between;padding:20px;color:white;position:relative;z-index:10;}
+.native-android .header{padding-top:calc(20px + max(env(safe-area-inset-top,0px), 34px));}
 .icon{width:45px;height:45px;border-radius:50%;background:rgba(255,255,255,0.14);backdrop-filter:blur(10px);border:1px solid rgba(212,175,55,0.35);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 15px rgba(0,0,0,0.25), inset 0 0 10px rgba(255,255,255,0.06);transition:0.25s;}
 .icon:active{transform:scale(0.92);box-shadow:0 0 18px rgba(10,132,255,0.55);}
 
