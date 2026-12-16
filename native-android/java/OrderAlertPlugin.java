@@ -1,6 +1,7 @@
 package com.goroute.kuryer;
 
 import android.Manifest;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -17,8 +18,11 @@ import androidx.credentials.CredentialManagerCallback;
 import androidx.credentials.CustomCredential;
 import androidx.credentials.GetCredentialRequest;
 import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.CredentialOption;
+import androidx.credentials.exceptions.GetCredentialCancellationException;
 import androidx.credentials.exceptions.GetCredentialException;
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 
 import com.getcapacitor.JSArray;
@@ -83,18 +87,24 @@ public class OrderAlertPlugin extends Plugin {
         call.resolve(r);
     }
 
-    /** Google ilə giriş (Android Credential Manager). Nəticə: { idToken, email, name }. JS bunu Firebase-ə verir. */
+    /** Google ilə giriş (Android Credential Manager). Nəticə: { idToken, email, name }. JS bunu Firebase-ə verir.
+     *  Əvvəl "Google ilə daxil ol" düyməsi üçün nəzərdə tutulmuş pəncərə (GetSignInWithGoogleOption) açılır;
+     *  "hesab tapılmadı" xətası olsa, köhnə üsula (GetGoogleIdOption) keçir. */
     @PluginMethod
     public void googleSignIn(final PluginCall call) {
         final String serverClientId = call.getString("serverClientId");
         if (serverClientId == null || serverClientId.isEmpty()) { call.reject("serverClientId yoxdur"); return; }
         try {
-            GetGoogleIdOption opt = new GetGoogleIdOption.Builder()
-                    .setFilterByAuthorizedAccounts(false)
-                    .setServerClientId(serverClientId)
-                    .setAutoSelectEnabled(false)
-                    .build();
-            GetCredentialRequest req = new GetCredentialRequest.Builder().addCredentialOption(opt).build();
+            CredentialOption first = new GetSignInWithGoogleOption.Builder(serverClientId).build();
+            requestGoogle(call, first, serverClientId, true);
+        } catch (Exception e) {
+            call.reject("Google giriş açılmadı: " + e.getMessage());
+        }
+    }
+
+    private void requestGoogle(final PluginCall call, CredentialOption option, final String serverClientId, final boolean canFallback) {
+        try {
+            GetCredentialRequest req = new GetCredentialRequest.Builder().addCredentialOption(option).build();
             CredentialManager cm = CredentialManager.create(getActivity());
             cm.getCredentialAsync(getActivity(), req, new CancellationSignal(),
                     ContextCompat.getMainExecutor(getContext()),
@@ -121,6 +131,17 @@ public class OrderAlertPlugin extends Plugin {
 
                         @Override
                         public void onError(GetCredentialException e) {
+                            if (canFallback && !(e instanceof GetCredentialCancellationException)) {
+                                try {
+                                    CredentialOption second = new GetGoogleIdOption.Builder()
+                                            .setFilterByAuthorizedAccounts(false)
+                                            .setServerClientId(serverClientId)
+                                            .setAutoSelectEnabled(false)
+                                            .build();
+                                    requestGoogle(call, second, serverClientId, false);
+                                    return;
+                                } catch (Exception ignored) { }
+                            }
                             call.reject(e.getMessage() == null ? "Giriş ləğv edildi" : e.getMessage(), e.getType());
                         }
                     });
@@ -129,10 +150,57 @@ public class OrderAlertPlugin extends Plugin {
         }
     }
 
+    /** Kuryer ONLINE olanda: ön plan xidməti (sabit "ONLINE" bildirişi) — tətbiqi arxa planda canlı saxlayır */
+    @PluginMethod
+    public void startOnline(PluginCall call) {
+        try {
+            // Native xidmət məkanı/onlayn siqnalını özü yazsın deyə JS giriş məlumatlarını verir (yalnız tətbiqin xüsusi yaddaşında saxlanır)
+            String uid = call.getString("uid"), apiKey = call.getString("apiKey"), refresh = call.getString("refreshToken"), pid = call.getString("projectId");
+            if (uid != null && apiKey != null && refresh != null && pid != null) {
+                getContext().getSharedPreferences(OnlineService.PREFS, Context.MODE_PRIVATE).edit()
+                        .putString("uid", uid).putString("apiKey", apiKey).putString("refreshToken", refresh).putString("projectId", pid)
+                        .putString("orderId", call.getString("orderId", "")).apply();
+            }
+        } catch (Exception ignored) { }
+        try {
+            ContextCompat.startForegroundService(getContext(), new Intent(getContext(), OnlineService.class));
+        } catch (Exception ignored) { }
+        call.resolve();
+    }
+
+    /** Aktiv (qəbul edilmiş) sifariş dəyişəndə: native xidmət canlı koordinatı həmin sifarişə də yazsın */
+    @PluginMethod
+    public void setActiveOrder(PluginCall call) {
+        try {
+            getContext().getSharedPreferences(OnlineService.PREFS, Context.MODE_PRIVATE).edit()
+                    .putString("orderId", call.getString("orderId", "")).apply();
+        } catch (Exception ignored) { }
+        call.resolve();
+    }
+
+    /** Kuryer OFFLINE olanda və ya çıxış edəndə xidməti dayandırır */
+    @PluginMethod
+    public void stopOnline(PluginCall call) {
+        try {
+            getContext().getSharedPreferences(OnlineService.PREFS, Context.MODE_PRIVATE).edit().clear().apply();   // token saxlanmasın
+        } catch (Exception ignored) { }
+        try {
+            getContext().stopService(new Intent(getContext(), OnlineService.class));
+        } catch (Exception ignored) { }
+        call.resolve();
+    }
+
     @PluginMethod
     public void getInfo(PluginCall call) {
         JSObject r = new JSObject();
         r.put("googleSignIn", true);
+        r.put("manufacturer", Build.MANUFACTURER == null ? "" : Build.MANUFACTURER.toLowerCase());
+        boolean canFull = true;
+        if (Build.VERSION.SDK_INT >= 34) {
+            android.app.NotificationManager nmg = (android.app.NotificationManager) getContext().getSystemService(Context.NOTIFICATION_SERVICE);
+            canFull = nmg != null && nmg.canUseFullScreenIntent();
+        }
+        r.put("canFullScreen", canFull);
         r.put("enabled", NotificationManagerCompat.from(getContext()).areNotificationsEnabled());
         boolean ignoring = true;
         if (Build.VERSION.SDK_INT >= 23) {
@@ -156,6 +224,48 @@ public class OrderAlertPlugin extends Plugin {
     }
 
     /** Sifariş bildirişi kanalının ayarları (səs/vibrasiya/önəm) */
+    /** Xiaomi/Huawei/Oppo/Vivo/Samsung: "Avtomatik başlama" / arxa plan işləməsi səhifəsi. Tapılmasa tətbiq məlumat səhifəsi açılır. */
+    @PluginMethod
+    public void openAutostartSettings(PluginCall call) {
+        String[][] targets = {
+                {"com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"},
+                {"com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"},
+                {"com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"},
+                {"com.oppo.safe", "com.oppo.safe.permission.startup.StartupAppListActivity"},
+                {"com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"},
+                {"com.samsung.android.lool", "com.samsung.android.sm.ui.battery.BatteryActivity"}
+        };
+        boolean opened = false;
+        for (String[] t : targets) {
+            try {
+                Intent i = new Intent().setComponent(new ComponentName(t[0], t[1])).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(i);
+                opened = true;
+                break;
+            } catch (Exception ignored) { }
+        }
+        if (!opened) {
+            try {
+                Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getContext().getPackageName()))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(i);
+            } catch (Exception ignored) { }
+        }
+        call.resolve();
+    }
+
+    /** Android 14+: "Tam ekran bildirişlər" icazəsi səhifəsi (kilidli telefonda ekranı yandırmaq üçün) */
+    @PluginMethod
+    public void openFullScreenSettings(PluginCall call) {
+        try {
+            Intent i = (Build.VERSION.SDK_INT >= 34)
+                    ? new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + getContext().getPackageName()))
+                    : new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getContext().getPackageName()));
+            getContext().startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Exception ignored) { }
+        call.resolve();
+    }
+
     @PluginMethod
     public void openSoundSettings(PluginCall call) {
         try {

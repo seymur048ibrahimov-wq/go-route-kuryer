@@ -1577,6 +1577,51 @@ body.light-mode .toast{
     for (var i = 0; i < 40; i++) { var p = window.__orderAlert(); if (p) return p; await new Promise(function(r){ setTimeout(r, 150); }); }
     return null;
   };
+  /* Native Android: ONLINE olarkən ön plan xidməti (Wolt kimi sabit bildiriş) — tətbiq arxa planda öldürülməsin */
+  window.__onlineService = async function(on){
+    if (!window.__nativeAndroid) return;
+    try {
+      var P = await window.__waitOrderAlert(); if (!P) return;
+      if (on) {
+        var u = window.auth && window.auth.currentUser;
+        var opt = { apiKey: "AIzaSyBQIDfObXpxNa1hVAYDmigSi9u49y_BJQc", projectId: "bkaugo" };   /* firebaseConfig ilə eyni (veb Firebase açarı açıq məlumatdır) */
+        await P.startOnline(u ? { uid: u.uid, refreshToken: u.refreshToken, apiKey: opt.apiKey, projectId: opt.projectId, orderId: window.activeAcceptedOrderId || "" } : {});
+        /* Aktiv sifariş dəyişəndə native xidmətə bildir (canlı koordinat həmin sifarişə də yazılsın) */
+        if (!window.__orderSyncTimer) {
+          var lastOid = window.activeAcceptedOrderId || "";
+          window.__orderSyncTimer = setInterval(function(){
+            var cur = window.activeAcceptedOrderId || "";
+            if (cur !== lastOid) { lastOid = cur; try { P.setActiveOrder({ orderId: cur }); } catch(e){} }
+          }, 5000);
+        }
+      } else {
+        if (window.__orderSyncTimer) { clearInterval(window.__orderSyncTimer); window.__orderSyncTimer = null; }
+        await P.stopOnline();
+      }
+    } catch(e){ console.warn("onlineService", e); }
+  };
+  /* Native Android: ONLINE olanda batareya məhdudiyyəti və (Xiaomi/Oppo/Vivo/Huawei/Samsung-da) "Avtomatik başlama" ayarını soruşur.
+     Batareya: açılmayıbsa 3 gündən bir; Avtomatik başlama: yalnız bir dəfə (telefon açıq olduğunu bildirmir). */
+  window.__oemSetup = async function(){
+    if (!window.__nativeAndroid) return;
+    try {
+      var P = await window.__waitOrderAlert(); if (!P) return;
+      var info = await P.getInfo();
+      var last = Number(localStorage.getItem('grBatteryAsk') || 0);
+      if (info && info.batteryUnrestricted === false && Date.now() - last > 3 * 86400000) {
+        localStorage.setItem('grBatteryAsk', String(Date.now()));
+        if (confirm("Bağlı tətbiqdə sifariş səsi gəlməsi üçün batareya məhdudiyyətini söndürmək lazımdır.\n\nİndi açılsın? (GO ROUTE Partner üçün «Məhdudiyyətsiz» seçin)")) { await P.openBatterySettings(); }
+      }
+      if (!localStorage.getItem('grAutostartAsk') && /xiaomi|redmi|poco|huawei|honor|oppo|realme|oneplus|vivo|samsung/.test((info && info.manufacturer) || '')) {
+        localStorage.setItem('grAutostartAsk', '1');
+        if (confirm("Telefon tətbiqi bağlı olanda öldürməsin deyə «Avtomatik başlama» (Autostart) ayarını açmaq lazımdır.\n\nİndi açılsın? (GO ROUTE Partner-i yandırın)")) { await P.openAutostartSettings(); }
+      }
+      if (info && info.canFullScreen === false && !localStorage.getItem('grFullScreenAsk')) {
+        localStorage.setItem('grFullScreenAsk', '1');
+        if (confirm("Kilidli telefonda sifariş gələndə ekranın özü yanması üçün «Tam ekran bildirişlər» icazəsini verin.\n\nİndi açılsın?")) { await P.openFullScreenSettings(); }
+      }
+    } catch(e){ console.warn("oemSetup", e); }
+  };
   /* Bildirişdən "İmtina" basılan sifarişlər: bu kuryerdə yenidən təklif olunmasın */
   window.__syncRejected = async function(){
     if (!window.__nativeAndroid) return;
@@ -2162,7 +2207,7 @@ GPS AKTİV
   <div class="premiumBtn" style="margin-top:8px;" onclick="(async function(){var P=await window.__waitOrderAlert();if(P)P.openBatterySettings();})()">🔋 Batareya məhdudiyyətini söndür</div>
   <div class="premiumBtn" style="margin-top:8px;" onclick="(async function(){var P=await window.__waitOrderAlert();if(P)P.openSoundSettings();})()">⚙️ Səs və bildiriş ayarları</div>
 </div>
-<script>if (window.__nativeAndroid) { document.getElementById('nativeAlertBox').style.display = 'block'; }</script>
+<!-- Sifariş səsi sınaq/batareya qutusu (nativeAlertBox) bildirişlər səhifəsində artıq göstərilmir -->
 <div id="notifPermBox" style="display:none;margin-bottom:14px;padding:14px;border-radius:16px;border:1px solid rgba(212,175,55,0.45);background:linear-gradient(160deg,#1a1508,#0a0a0a);">
   <div style="font-size:13px;line-height:1.5;color:#f3e2ab !important;">Yeni sifariş və admin mesajlarını telefonun bildiriş panelində görmək üçün icazə verin.</div>
   <div class="premiumBtn" style="margin-top:10px;" onclick="window.enableNotifications ? window.enableNotifications() : alert('Tətbiq hələ yüklənir, bir neçə saniyə sonra yenidən basın.')">🔔 Telefon bildirişlərini aç</div>
@@ -2460,11 +2505,14 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
                 lastSeen: new Date()
             });
             window.fetchCourierData();
+            window.__onlineService(true);
+            setTimeout(function(){ try{ window.__oemSetup(); }catch(_){} }, 2500);
         } else {
             await updateDoc(courierRef, {
                 status: "offline",
                 isAvailable: false
             });
+            window.__onlineService(false);
         }
     } catch (e) {
         console.error("Xəta:", e);
@@ -2778,6 +2826,8 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
         // Yeni qeydiyyat gedir: kuryer sənədi yaradılana qədər gözlə (performRegister sonda səhifəni yeniləyir)
         if (window.__registering) return;
         try { localStorage.setItem('grLoggedIn', '1'); } catch(e){}
+        /* Brauzer/WebView sessiyanı (IndexedDB) yaddaş azalanda silməsin: daimi saxlama istəyirik */
+        try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch(e){}
         // Bu hesab kuryer hesabı olmalıdır (kuryer hesabını admin yaradır)
         try {
             const cs = await getDoc(doc(db, "couriers", user.uid));
@@ -2817,7 +2867,7 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
                     document.getElementById('splash').style.display = 'none';
                     document.getElementById('auth').style.display = 'flex';
                 }
-            }, 3500);
+            }, 12000);
         } else {
             document.getElementById('splash').style.display = 'none';
             document.getElementById('auth').style.display = 'flex';
@@ -3977,7 +4027,7 @@ async function performLogin(){
 
 async function logout() {
     if (confirm("Hesabdan çıxmaq istədiyinizə əminsiniz?")) {
-        try { try{localStorage.removeItem("grLoggedIn");}catch(_){} await window.signOut(window.auth); location.reload(); } catch (e) { toast("Çıxış zamanı xəta baş verdi: " + e.message); }
+        try { try{localStorage.removeItem("grLoggedIn");}catch(_){} try{ window.__onlineService(false); }catch(_){} await window.signOut(window.auth); location.reload(); } catch (e) { toast("Çıxış zamanı xəta baş verdi: " + e.message); }
     }
 }
 

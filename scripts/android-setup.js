@@ -56,6 +56,7 @@ if (step === 'patch') {
             </intent-filter>
         </service>
         <receiver android:name=".RejectReceiver" android:exported="false" />
+        <service android:name=".OnlineService" android:exported="false" android:foregroundServiceType="location" />
         <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="goroute_general" />
         <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_order" />
     </application>`;
@@ -63,6 +64,9 @@ if (step === 'patch') {
     const perms = `
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
