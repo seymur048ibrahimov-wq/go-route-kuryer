@@ -138,7 +138,7 @@ public class OrderAlertPlugin extends Plugin {
 
                         @Override
                         public void onError(GetCredentialException e) {
-                            if (canFallback && !(e instanceof GetCredentialCancellationException)) {
+                            if (canFallback && !isUserCancel(e)) {
                                 try {
                                     CredentialOption second = new GetGoogleIdOption.Builder()
                                             .setFilterByAuthorizedAccounts(false)
@@ -150,7 +150,7 @@ public class OrderAlertPlugin extends Plugin {
                                 } catch (Exception ignored) { }
                             }
                             // Credential Manager iki cəhdlə də alınmadı: köhnə (klassik) Google giriş pəncərəsi son çarədir
-                            if (!canFallback && !(e instanceof GetCredentialCancellationException)) {
+                            if (!canFallback && !isUserCancel(e)) {
                                 legacyGoogle(call, serverClientId);
                                 return;
                             }
@@ -160,6 +160,13 @@ public class OrderAlertPlugin extends Plugin {
         } catch (Exception e) {
             call.reject("Google giriş açılmadı: " + e.getMessage());
         }
+    }
+
+    /** Android "[16] Account reauth failed" xətasını da "ləğv" kimi bildirir — bu real ləğv deyil, ehtiyat yola keçmək lazımdır */
+    private static boolean isUserCancel(GetCredentialException e) {
+        if (!(e instanceof GetCredentialCancellationException)) return false;
+        String m = e.getMessage() == null ? "" : e.getMessage().toLowerCase();
+        return !(m.contains("reauth") || m.contains("[16]"));
     }
 
     private void legacyGoogle(final PluginCall call, String serverClientId) {
