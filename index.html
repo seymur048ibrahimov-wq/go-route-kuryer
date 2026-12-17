@@ -2287,7 +2287,7 @@ GPS AKTİV
 <div style="text-align:center;">
   <div style="width:70px;height:70px;border-radius:22px;margin:0 auto 14px;background:linear-gradient(135deg,#fff3c4,#d4af37);display:flex;align-items:center;justify-content:center;font-size:34px;box-shadow:0 0 24px rgba(212,175,55,0.5);">🛵</div>
   <h3 style="color:#d4af37;margin:0;">GO ROUTE Kuryer</h3>
-  <div style="opacity:0.55;font-size:12.5px;margin-top:6px;">Versiya <span id="appVersionText">1.0.1</span></div>
+  <div style="opacity:0.55;font-size:12.5px;margin-top:6px;">Versiya <span id="appVersionText">2.1.0</span></div>
 </div>
 
 <div style="margin-top:20px;font-size:13px;line-height:1.7;opacity:0.75;">
@@ -3885,9 +3885,10 @@ async function nativeGoogleCredential(){
 function explainNativeGoogleError(e){
     var raw = String((e && (e.message || e.errorMessage)) || e || '');
     var low = raw.toLowerCase();
-    var tech = raw.replace(/\s+/g,' ').slice(0, 90);
+    var tech = raw.replace(/\s+/g,' ').slice(0, 170);
     var msg;
-    if (/reauth|\[16\]/.test(low)) msg = "Telefondakı Google hesabı yenidən doğrulama istəyir. Ayarlar → Hesablar → Google bölməsində hesaba yenidən daxil olun, sonra yenidən cəhd edin.";
+    if (/12502/.test(low)) msg = "Google giriş pəncərəsi hazırda məşğuldur. Tətbiqi tam bağlayıb yenidən açın və düyməyə yalnız 1 dəfə toxunun. Yenə alınmasa, Ayarlar → Hesablar → Google hesabını silib yenidən əlavə edin.";
+    else if (/reauth|\[16\]/.test(low)) msg = "Telefondakı Google hesabı yenidən doğrulama istəyir. Ayarlar → Hesablar → Google bölməsində hesaba yenidən daxil olun, sonra yenidən cəhd edin.";
     else if (/no credentials|nocredential|hesab tapılmadı/.test(low)) msg = "Telefonda Google hesabı tapılmadı. Ayarlar → Hesablar bölməsində Google hesabı əlavə edin.";
     else if (/kod 10\b|developer_error|\[10\]/.test(low)) msg = "Tətbiqin imza açarı Google ayarları ilə uyğun gəlmir (kod 10). Admin ilə əlaqə saxlayın.";
     else if (/kod 7\b|network|timeout|unable to resolve/.test(low)) msg = "İnternet bağlantısı problemi. Bağlantını yoxlayıb yenidən cəhd edin.";
@@ -3897,6 +3898,8 @@ function explainNativeGoogleError(e){
     return msg + (/cancel|ləğv/.test(low) ? "" : " [" + tech + "]");
 }
 async function socialSignIn(kind){
+    if (window.__socialBusy && (Date.now() - window.__socialBusy) < 90000) return; /* ikiqat toxunuş → 12502 */
+    window.__socialBusy = Date.now();
     window.__registering = true;
     try {
         const provider = kind === 'apple' ? new window.OAuthProvider('apple.com') : new window.GoogleAuthProvider();
@@ -3922,6 +3925,8 @@ async function socialSignIn(kind){
         setTimeout(() => location.reload(), 400);
     } catch(e) {
         window.__registering = false;
+        window.__socialBusy = 0;
+        if (/artıq davam edir/.test(String((e && e.message) || ''))) return;
         const m = {
             "auth/popup-closed-by-user": "Giriş pəncərəsi bağlandı.",
             "auth/cancelled-popup-request": "Giriş ləğv edildi.",

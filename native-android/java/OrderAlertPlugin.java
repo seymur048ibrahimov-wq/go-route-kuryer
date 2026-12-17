@@ -94,18 +94,45 @@ public class OrderAlertPlugin extends Plugin {
         call.resolve(r);
     }
 
+    // ===== Google ilə giriş =====
+    // Kod 12502 ("sign-in currently in progress") səbəbləri: ikiqat toxunuş, Credential Manager pəncərəsi hələ bağlanmamış
+    // klassik pəncərənin açılması, köhnə sessiyanın qalması. Bu blok: eyni anda yalnız 1 giriş, əvvəlki sorğunu ləğv edir,
+    // klassik pəncərədən əvvəl gözləyir, 12502-də hesabı təmizləyib 1 dəfə təkrar cəhd edir, ilk xətanı da bildirir.
+    private static volatile long googleBusySince = 0;
+    private CancellationSignal googleCancel;
+    private boolean legacyRetried = false;
+    private String firstGoogleError = "";
+    private String lastServerClientId = "";
+
+    private static boolean googleBusy() {
+        return googleBusySince != 0 && (System.currentTimeMillis() - googleBusySince) < 90000;
+    }
+    private static void googleDone() { googleBusySince = 0; }
+
+    private void googleReject(PluginCall call, String msg) {
+        googleDone();
+        String extra = (firstGoogleError == null || firstGoogleError.isEmpty()) ? "" : " | CM: " + firstGoogleError;
+        call.reject(msg + extra);
+    }
+
     /** Google ilə giriş (Android Credential Manager). Nəticə: { idToken, email, name }. JS bunu Firebase-ə verir.
      *  Əvvəl "Google ilə daxil ol" düyməsi üçün nəzərdə tutulmuş pəncərə (GetSignInWithGoogleOption) açılır;
-     *  "hesab tapılmadı" xətası olsa, köhnə üsula (GetGoogleIdOption) keçir. */
+     *  "hesab tapılmadı" xətası olsa, köhnə üsula (GetGoogleIdOption), o da olmasa klassik pəncərəyə keçir. */
     @PluginMethod
     public void googleSignIn(final PluginCall call) {
         final String serverClientId = call.getString("serverClientId");
         if (serverClientId == null || serverClientId.isEmpty()) { call.reject("serverClientId yoxdur"); return; }
+        if (googleBusy()) { call.reject("Giriş artıq davam edir"); return; }
+        googleBusySince = System.currentTimeMillis();
+        legacyRetried = false;
+        firstGoogleError = "";
+        lastServerClientId = serverClientId;
+        try { if (googleCancel != null) googleCancel.cancel(); } catch (Exception ignored) { }
         try {
             CredentialOption first = new GetSignInWithGoogleOption.Builder(serverClientId).build();
             requestGoogle(call, first, serverClientId, true);
         } catch (Exception e) {
-            call.reject("Google giriş açılmadı: " + e.getMessage());
+            googleReject(call, "Google giriş açılmadı: " + e.getMessage());
         }
     }
 
@@ -113,7 +140,8 @@ public class OrderAlertPlugin extends Plugin {
         try {
             GetCredentialRequest req = new GetCredentialRequest.Builder().addCredentialOption(option).build();
             CredentialManager cm = CredentialManager.create(getActivity());
-            cm.getCredentialAsync(getActivity(), req, new CancellationSignal(),
+            googleCancel = new CancellationSignal();
+            cm.getCredentialAsync(getActivity(), req, googleCancel,
                     ContextCompat.getMainExecutor(getContext()),
                     new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
                         @Override
@@ -127,17 +155,20 @@ public class OrderAlertPlugin extends Plugin {
                                     r.put("idToken", g.getIdToken());
                                     r.put("email", g.getId());
                                     r.put("name", g.getDisplayName() == null ? "" : g.getDisplayName());
+                                    googleDone();
                                     call.resolve(r);
                                 } else {
-                                    call.reject("Google məlumatı alınmadı");
+                                    googleReject(call, "Google məlumatı alınmadı");
                                 }
                             } catch (Exception e) {
-                                call.reject("Google giriş xətası: " + e.getMessage());
+                                googleReject(call, "Google giriş xətası: " + e.getMessage());
                             }
                         }
 
                         @Override
                         public void onError(GetCredentialException e) {
+                            String em = e.getMessage() == null ? e.getType() : e.getMessage();
+                            if (firstGoogleError.isEmpty() && em != null) firstGoogleError = em.replaceAll("\\s+", " ");
                             if (canFallback && !isUserCancel(e)) {
                                 try {
                                     CredentialOption second = new GetGoogleIdOption.Builder()
@@ -151,14 +182,17 @@ public class OrderAlertPlugin extends Plugin {
                             }
                             // Credential Manager iki cəhdlə də alınmadı: köhnə (klassik) Google giriş pəncərəsi son çarədir
                             if (!canFallback && !isUserCancel(e)) {
-                                legacyGoogle(call, serverClientId);
+                                // Credential Manager pəncərəsi tam bağlansın deyə bir az gözlə (12502 qarşısı)
+                                new android.os.Handler(android.os.Looper.getMainLooper())
+                                        .postDelayed(() -> legacyGoogle(call, serverClientId), 700);
                                 return;
                             }
+                            googleDone();
                             call.reject(e.getMessage() == null ? "Giriş ləğv edildi" : e.getMessage(), e.getType());
                         }
                     });
         } catch (Exception e) {
-            call.reject("Google giriş açılmadı: " + e.getMessage());
+            googleReject(call, "Google giriş açılmadı: " + e.getMessage());
         }
     }
 
@@ -169,32 +203,55 @@ public class OrderAlertPlugin extends Plugin {
         return !(m.contains("reauth") || m.contains("[16]"));
     }
 
-    private void legacyGoogle(final PluginCall call, String serverClientId) {
+    private void legacyGoogle(final PluginCall call, final String serverClientId) {
         try {
             GoogleSignInOptions gso = new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
                     .requestIdToken(serverClientId).requestEmail().build();
             final GoogleSignInClient client = GoogleSignIn.getClient(getActivity(), gso);
-            client.signOut().addOnCompleteListener(t -> startActivityForResult(call, client.getSignInIntent(), "legacyGoogleResult"));
+            // signOut + revokeAccess: köhnə/ilişmiş sessiya qalmasın (12502 / 16 səbəbi)
+            client.signOut().addOnCompleteListener(t1 ->
+                    client.revokeAccess().addOnCompleteListener(t2 ->
+                            startActivityForResult(call, client.getSignInIntent(), "legacyGoogleResult")));
         } catch (Exception e) {
-            call.reject("Google giriş açılmadı: " + e.getMessage());
+            googleReject(call, "Google giriş açılmadı: " + e.getMessage());
         }
     }
 
     @ActivityCallback
     private void legacyGoogleResult(PluginCall call, ActivityResult result) {
-        if (call == null) return;
+        if (call == null) { googleDone(); return; }
         try {
             GoogleSignInAccount a = GoogleSignIn.getSignedInAccountFromIntent(result.getData()).getResult(ApiException.class);
-            if (a == null || a.getIdToken() == null) { call.reject("Google məlumatı alınmadı"); return; }
+            if (a == null || a.getIdToken() == null) { googleReject(call, "Google məlumatı alınmadı"); return; }
             JSObject r = new JSObject();
             r.put("idToken", a.getIdToken());
             r.put("email", a.getEmail() == null ? "" : a.getEmail());
             r.put("name", a.getDisplayName() == null ? "" : a.getDisplayName());
+            googleDone();
             call.resolve(r);
         } catch (ApiException e) {
-            call.reject(e.getStatusCode() == 12501 ? "Giriş ləğv edildi" : "Google giriş xətası (kod " + e.getStatusCode() + ")");
+            int code = e.getStatusCode();
+            if (code == 12502 && !legacyRetried) {
+                // "Giriş artıq gedir": sessiyanı təmizləyib 1 dəfə təkrar cəhd et
+                legacyRetried = true;
+                new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                    try {
+                        GoogleSignInOptions gso = new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+                                .requestIdToken(lastServerClientId)
+                                .requestEmail().build();
+                        final GoogleSignInClient client = GoogleSignIn.getClient(getActivity(), gso);
+                        client.signOut().addOnCompleteListener(t ->
+                                startActivityForResult(call, client.getSignInIntent(), "legacyGoogleResult"));
+                    } catch (Exception ex) {
+                        googleReject(call, "Google giriş xətası (kod 12502)");
+                    }
+                }, 900);
+                return;
+            }
+            if (code == 12501) { googleDone(); call.reject("Giriş ləğv edildi"); return; }
+            googleReject(call, "Google giriş xətası (kod " + code + ")");
         } catch (Exception e) {
-            call.reject("Google giriş xətası: " + e.getMessage());
+            googleReject(call, "Google giriş xətası: " + e.getMessage());
         }
     }
 

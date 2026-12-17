@@ -69,7 +69,7 @@ workflows:
         - goroute_kuryer_keystore   # Codemagic → Teams → Code signing identities → Android keystores (Play-ə ilk yüklənən açar)
       vars:
         PACKAGE_NAME: "com.goroute.kuryer"
-        VERSION_CODE_BASE: "300"    # Play-dəki ən son versionCode-dan BÖYÜK olmalıdır
+        VERSION_CODE_BASE: "400"    # Play-dəki ən son versionCode-dan BÖYÜK olmalıdır
     scripts:
       - name: Paketləri quraşdır
         script: npm install
@@ -84,7 +84,7 @@ workflows:
       - name: Native sifariş-səsi kodunu əlavə et
         script: |
           export ANDROID_VERSION_CODE=$((VERSION_CODE_BASE + BUILD_NUMBER))
-          export ANDROID_VERSION_NAME="2.0.$BUILD_NUMBER"
+          export ANDROID_VERSION_NAME="2.1.$BUILD_NUMBER"
           node scripts/android-setup.js patch
       - name: Sinxronlaşdır
         script: npx cap sync android
