@@ -3881,6 +3881,21 @@ async function nativeGoogleCredential(){
     const r = await P.googleSignIn({ serverClientId: GOOGLE_WEB_CLIENT_ID });
     return window.GoogleAuthProvider.credential(r.idToken);
 }
+/* Native Google giriş xətalarını başa düşülən dildə göstərir (səbəb + nə etməli) */
+function explainNativeGoogleError(e){
+    var raw = String((e && (e.message || e.errorMessage)) || e || '');
+    var low = raw.toLowerCase();
+    var tech = raw.replace(/\s+/g,' ').slice(0, 90);
+    var msg;
+    if (/reauth|\[16\]/.test(low)) msg = "Telefondakı Google hesabı yenidən doğrulama istəyir. Ayarlar → Hesablar → Google bölməsində hesaba yenidən daxil olun, sonra yenidən cəhd edin.";
+    else if (/no credentials|nocredential|hesab tapılmadı/.test(low)) msg = "Telefonda Google hesabı tapılmadı. Ayarlar → Hesablar bölməsində Google hesabı əlavə edin.";
+    else if (/kod 10\b|developer_error|\[10\]/.test(low)) msg = "Tətbiqin imza açarı Google ayarları ilə uyğun gəlmir (kod 10). Admin ilə əlaqə saxlayın.";
+    else if (/kod 7\b|network|timeout|unable to resolve/.test(low)) msg = "İnternet bağlantısı problemi. Bağlantını yoxlayıb yenidən cəhd edin.";
+    else if (/cancel|ləğv/.test(low)) msg = "Giriş ləğv edildi.";
+    else if (/play services|play xidmət|service_missing|service_version_update_required/.test(low)) msg = "Google Play xidmətləri köhnədir. Play Store-dan yeniləyin.";
+    else msg = "Google ilə giriş alınmadı. E-poçt və şifrə ilə daxil ola bilərsiniz.";
+    return msg + (/cancel|ləğv/.test(low) ? "" : " [" + tech + "]");
+}
 async function socialSignIn(kind){
     window.__registering = true;
     try {
@@ -3916,7 +3931,7 @@ async function socialSignIn(kind){
             "auth/network-request-failed": "İnternet bağlantısında problem var.",
             "auth/account-exists-with-different-credential": "Bu e-poçtla başqa üsulla hesab var. Həmin üsulla daxil olun."
         };
-        toast("Giriş xətası: " + (m[e.code] || e.message));
+        toast("Giriş xətası: " + (m[e.code] || ((window.__nativeAndroid && kind === 'google') ? explainNativeGoogleError(e) : e.message)));
     }
 }
 

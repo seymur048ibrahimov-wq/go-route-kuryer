@@ -82,7 +82,6 @@ public class OnlineService extends Service {
                     .setContentTitle("GO ROUTE — ONLINE")
                     .setContentText("Sifarişlər gözlənilir")
                     .setOngoing(true)
-                    .setSilent(true)
                     .setCategory(NotificationCompat.CATEGORY_SERVICE)
                     .setPriority(NotificationCompat.PRIORITY_LOW)
                     .setContentIntent(pi)
