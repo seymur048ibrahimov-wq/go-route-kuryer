@@ -109,25 +109,36 @@ public class OrderAlertPlugin extends Plugin {
     }
     private static void googleDone() { googleBusySince = 0; }
 
-    /** Quraşdırılmış tətbiqin real imza SHA-1-i (Firebase-dəki siyahı ilə tutuşdurmaq üçün) */
+    private static String sha1Hex(byte[] cert) throws Exception {
+        java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-1");
+        byte[] d = md.digest(cert);
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < d.length; i++) { if (i > 0) sb.append(':'); sb.append(String.format("%02X", d[i])); }
+        return sb.toString();
+    }
+
+    /** Quraşdırılmış tətbiqin BÜTÜN imza sertifikatlarının SHA-1-i (Firebase-dəki siyahı ilə tutuşdurmaq üçün) */
     private String appSha1() {
         try {
             android.content.pm.PackageManager pm = getContext().getPackageManager();
             String pkg = getContext().getPackageName();
-            android.content.pm.Signature[] sigs;
+            StringBuilder out = new StringBuilder();
             if (Build.VERSION.SDK_INT >= 28) {
                 android.content.pm.PackageInfo pi = pm.getPackageInfo(pkg, android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES);
-                sigs = pi.signingInfo.getApkContentsSigners();
+                android.content.pm.Signature[] cur = pi.signingInfo.getApkContentsSigners();
+                for (int i = 0; i < cur.length; i++) out.append(i > 0 ? " ; " : "").append(sha1Hex(cur[i].toByteArray()));
+                android.content.pm.Signature[] hist = pi.signingInfo.getSigningCertificateHistory();
+                if (hist != null && hist.length > 0) {
+                    out.append(" || tarix: ");
+                    for (int i = 0; i < hist.length; i++) out.append(i > 0 ? " ; " : "").append(sha1Hex(hist[i].toByteArray()));
+                }
+                out.append(pi.signingInfo.hasMultipleSigners() ? " || cox-imza" : "");
             } else {
                 @SuppressWarnings("deprecation")
                 android.content.pm.PackageInfo pi = pm.getPackageInfo(pkg, android.content.pm.PackageManager.GET_SIGNATURES);
-                sigs = pi.signatures;
+                for (int i = 0; i < pi.signatures.length; i++) out.append(i > 0 ? " ; " : "").append(sha1Hex(pi.signatures[i].toByteArray()));
             }
-            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-1");
-            byte[] d = md.digest(sigs[0].toByteArray());
-            StringBuilder sb = new StringBuilder();
-            for (int i = 0; i < d.length; i++) { if (i > 0) sb.append(':'); sb.append(String.format("%02X", d[i])); }
-            return sb.toString();
+            return out.toString();
         } catch (Exception e) {
             return "?";
         }
