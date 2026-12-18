@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "568740538737-0oisgqhl2nn2vkm41b2feqlh8j8u80ft.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.goroute.kuryer",
+            "certificate_hash": "4ac4fe6276f0016458db7055bda858a2a708b263"
+          }
+        },
+        {
           "client_id": "568740538737-a3rjf5r0hsgs1f7spa5kh6bj3516at92.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
