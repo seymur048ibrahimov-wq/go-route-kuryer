@@ -109,10 +109,34 @@ public class OrderAlertPlugin extends Plugin {
     }
     private static void googleDone() { googleBusySince = 0; }
 
+    /** Quraşdırılmış tətbiqin real imza SHA-1-i (Firebase-dəki siyahı ilə tutuşdurmaq üçün) */
+    private String appSha1() {
+        try {
+            android.content.pm.PackageManager pm = getContext().getPackageManager();
+            String pkg = getContext().getPackageName();
+            android.content.pm.Signature[] sigs;
+            if (Build.VERSION.SDK_INT >= 28) {
+                android.content.pm.PackageInfo pi = pm.getPackageInfo(pkg, android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES);
+                sigs = pi.signingInfo.getApkContentsSigners();
+            } else {
+                @SuppressWarnings("deprecation")
+                android.content.pm.PackageInfo pi = pm.getPackageInfo(pkg, android.content.pm.PackageManager.GET_SIGNATURES);
+                sigs = pi.signatures;
+            }
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-1");
+            byte[] d = md.digest(sigs[0].toByteArray());
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < d.length; i++) { if (i > 0) sb.append(':'); sb.append(String.format("%02X", d[i])); }
+            return sb.toString();
+        } catch (Exception e) {
+            return "?";
+        }
+    }
+
     private void googleReject(PluginCall call, String msg) {
         googleDone();
         String extra = (firstGoogleError == null || firstGoogleError.isEmpty()) ? "" : " | CM: " + firstGoogleError;
-        call.reject(msg + extra);
+        call.reject(msg + extra + " | SHA1: " + appSha1());
     }
 
     /** Google ilə giriş (Android Credential Manager). Nəticə: { idToken, email, name }. JS bunu Firebase-ə verir.

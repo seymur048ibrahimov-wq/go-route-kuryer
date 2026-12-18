@@ -3885,7 +3885,7 @@ async function nativeGoogleCredential(){
 function explainNativeGoogleError(e){
     var raw = String((e && (e.message || e.errorMessage)) || e || '');
     var low = raw.toLowerCase();
-    var tech = raw.replace(/\s+/g,' ').slice(0, 170);
+    var tech = raw.replace(/\s+/g,' ').slice(0, 260);
     var msg;
     if (/12502/.test(low)) msg = "Google giriş pəncərəsi hazırda məşğuldur. Tətbiqi tam bağlayıb yenidən açın və düyməyə yalnız 1 dəfə toxunun. Yenə alınmasa, Ayarlar → Hesablar → Google hesabını silib yenidən əlavə edin.";
     else if (/reauth|\[16\]/.test(low)) msg = "Telefondakı Google hesabı yenidən doğrulama istəyir. Ayarlar → Hesablar → Google bölməsində hesaba yenidən daxil olun, sonra yenidən cəhd edin.";
