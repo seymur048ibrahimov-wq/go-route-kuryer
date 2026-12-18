@@ -14,6 +14,30 @@
       },
       "oauth_client": [
         {
+          "client_id": "568740538737-a3rjf5r0hsgs1f7spa5kh6bj3516at92.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.goroute.kuryer",
+            "certificate_hash": "ce7cc0e88c48e91610448cabb0795e72ee50f28c"
+          }
+        },
+        {
+          "client_id": "568740538737-cu3d0p20tg1uac7thsiffvqvugtve4ej.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.goroute.kuryer",
+            "certificate_hash": "fee3b919365c14cbd103089576975a691708a557"
+          }
+        },
+        {
+          "client_id": "568740538737-ivt5jcbre947ar7q8sifoiit41c8q5b3.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.goroute.kuryer",
+            "certificate_hash": "f9e6d804648488012056aba0224002028d06a142"
+          }
+        },
+        {
           "client_id": "568740538737-moubrrhvs7q11n9k5brue4ed4u9am31p.apps.googleusercontent.com",
           "client_type": 3
         }
