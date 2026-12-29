@@ -2148,7 +2148,7 @@ GPS AKTİV
 <h3 style="color:#ff4444;">🗑️ Hesabı sil</h3>
 <p style="margin-top:14px;">Bu əməliyyat <b>geri qaytarıla bilməz</b>. Hesabınız silindikdən sonra:</p>
 <p>• Profil məlumatlarınız (ad, telefon, e-poçt) bazadan silinəcək<br>
-• Saxlanılmış kart məlumatı (son 4 rəqəm) silinəcək<br>
+• Profildəki kart məlumatı silinəcək (pul çıxarma qeydləri uçot üçün saxlanılır)<br>
 • Balansınız və hesab girişiniz artıq bərpa oluna bilməyəcək<br>
 • Tamamlanmış sifariş tarixçəniz qanuni saxlama tələbləri üçün anonimləşdirilmiş şəkildə saxlanıla bilər<br>
 • Pul çıxarma sorğuları (kart nömrəsi və ya IBAN, kart sahibinin adı və soyadı daxil olmaqla) maliyyə uçotu üçün saxlanıla bilər</p>
@@ -3028,6 +3028,7 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
             if (change.type === "added") {
                 const orderData = change.doc.data();
                 const orderId = change.doc.id;
+                if (window.activeAcceptedOrderId) return; // aktiv sifariş zamanı yeni təklif ekranı əvəz etməsin
                 if (window.skippedOrderIds && window.skippedOrderIds.has(orderId)) {
                     // Restoran "Yenidən kuryer axtar" basıbsa (yeni searchStartedAt) - sifariş yenidən təklif olunur
                     const skippedStamp = (window.skippedOrderStamp || {})[orderId] || 0;
@@ -4410,6 +4411,10 @@ async function acceptOrder(){
         const mine = await window.getDocs(window.query(window.collection(window.db, "orders"), window.where("courierId", "==", uid)));
         const activeCount = mine.docs.filter(x => ["courier_accepted", "collected", "courier_accident"].includes(x.data().status)).length;
         if (activeCount >= (Number(me.maxActiveOrders) || 1)) { toast('⚠️ Aktiv sifariş limitiniz dolub. Əvvəlcə cari sifarişi tamamlayın.'); return; }
+
+        const cashLimit = Number(me.cashLimit) || 0;
+        const cashInHand = mine.docs.map(x => x.data()).filter(o => o.status === "delivered" && o.paymentMethod === "cash" && !o.cashSettled).reduce((t, o) => t + (parseFloat(o.totalAmount || o.price) || 0), 0);
+        if (cashLimit > 0 && cashInHand >= cashLimit) { toast('⚠️ Nağd pul limiti dolub. Əvvəlcə nağdı təhvil verin.'); return; }
 
         // Tranzaksiya: yalnız hələ "searching_courier" olan və kimsə götürməyibsə qəbul olunur.
         // Beləliklə iki kuryer eyni sifarişi götürə bilməz, ləğv edilmiş sifariş də "dirilə" bilməz.
