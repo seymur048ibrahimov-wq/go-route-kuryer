@@ -2308,7 +2308,7 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
-  import { getFirestore, collection, query, where, onSnapshot, doc, updateDoc, getDoc, setDoc, addDoc, deleteDoc, increment, limit, orderBy, runTransaction, arrayUnion } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
+  import { getFirestore, collection, query, where, onSnapshot, doc, updateDoc, getDoc, setDoc, addDoc, deleteDoc, increment, limit, orderBy, runTransaction, arrayUnion, getDocs } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
   import { getAuth, initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserPopupRedirectResolver, GoogleAuthProvider, OAuthProvider, signInWithPopup, signInWithCredential, reauthenticateWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, onAuthStateChanged, signOut, deleteUser, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js";
   import { getMessaging, getToken, onMessage, isSupported } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-messaging.js";
 
@@ -2349,6 +2349,7 @@ GO ROUTE — Azərbaycanda sürətli və etibarlı çatdırılma platformasıdı
   window.setDoc = setDoc;
   window.doc = doc;
   window.getDoc = getDoc;
+  window.getDocs = getDocs;
   window.updateDoc = updateDoc;
   window.increment = increment;
   window.runTransaction = runTransaction;
@@ -4043,7 +4044,7 @@ async function performLogin(){
 
 async function logout() {
     if (confirm("Hesabdan çıxmaq istədiyinizə əminsiniz?")) {
-        try { try{localStorage.removeItem("grLoggedIn");}catch(_){} try{ window.__onlineService(false); }catch(_){} await window.signOut(window.auth); location.reload(); } catch (e) { toast("Çıxış zamanı xəta baş verdi: " + e.message); }
+        try { try{localStorage.removeItem("grLoggedIn");}catch(_){} try{ window.__onlineService(false); }catch(_){} try{ await window.updateDoc(window.doc(window.db, "couriers", window.auth.currentUser.uid), { status: "offline", isAvailable: false }); }catch(_){} await window.signOut(window.auth); location.reload(); } catch (e) { toast("Çıxış zamanı xəta baş verdi: " + e.message); }
     }
 }
 
@@ -4401,6 +4402,15 @@ async function acceptOrder(){
     const uid = window.auth.currentUser.uid;
     let oData = null;
     try {
+        // Yalnız admin tərəfindən təsdiqlənmiş, bloklanmamış və limiti dolmamış kuryer qəbul edə bilər
+        const meSnap = await window.getDoc(window.doc(window.db, "couriers", uid));
+        const me = meSnap.exists() ? meSnap.data() : {};
+        if (!me.isVerified) { toast('⛔ Hesabınız hələ admin tərəfindən təsdiqlənməyib.'); return; }
+        if (me.isBlocked === true) { toast('⛔ Hesabınız bloklanıb.'); return; }
+        const mine = await window.getDocs(window.query(window.collection(window.db, "orders"), window.where("courierId", "==", uid)));
+        const activeCount = mine.docs.filter(x => ["courier_accepted", "collected", "courier_accident"].includes(x.data().status)).length;
+        if (activeCount >= (Number(me.maxActiveOrders) || 1)) { toast('⚠️ Aktiv sifariş limitiniz dolub. Əvvəlcə cari sifarişi tamamlayın.'); return; }
+
         // Tranzaksiya: yalnız hələ "searching_courier" olan və kimsə götürməyibsə qəbul olunur.
         // Beləliklə iki kuryer eyni sifarişi götürə bilməz, ləğv edilmiş sifariş də "dirilə" bilməz.
         oData = await window.runTransaction(window.db, async (tx) => {
